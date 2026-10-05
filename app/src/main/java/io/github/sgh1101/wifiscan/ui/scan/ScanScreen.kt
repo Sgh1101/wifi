@@ -1,6 +1,7 @@
 package io.github.sgh1101.wifiscan.ui.scan
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -38,6 +39,7 @@ import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.ui.common.SystemBarIcons
 import io.github.sgh1101.wifiscan.ui.common.findActivity
 import io.github.sgh1101.wifiscan.ui.result.ResultSheet
+import io.github.sgh1101.wifiscan.wifi.WifiSaver
 
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -45,6 +47,32 @@ private fun Context.hasCameraPermission(): Boolean =
 @Composable
 fun ScanScreen(vm: ScanViewModel = viewModel()) {
     val context = LocalContext.current
+
+    // 시스템 "네트워크 저장" 창 → [저장] 결과
+    val saveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        vm.onSaveResult(WifiSaver.parseResult(result.resultCode, result.data))
+    }
+    val connect: () -> Unit = connect@{
+        val current = vm.draft ?: return@connect
+        val intent = try {
+            WifiSaver.buildIntent(current.ssid, current.password, current.security)
+        } catch (e: IllegalArgumentException) {
+            vm.onSaveFailedToStart(R.string.save_invalid)
+            return@connect
+        } catch (e: IllegalStateException) {
+            vm.onSaveFailedToStart(R.string.save_invalid)
+            return@connect
+        }
+        try {
+            saveLauncher.launch(intent)
+            vm.onSaveStarted()
+        } catch (e: ActivityNotFoundException) {
+            vm.onSaveFailedToStart(R.string.save_unavailable)
+        }
+    }
+
     var hasPermission by remember { mutableStateOf(context.hasCameraPermission()) }
     var askedOnce by rememberSaveable { mutableStateOf(false) }
 
@@ -150,7 +178,8 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
             onSsidChange = { value -> vm.updateDraft { it.copy(ssid = value) } },
             onPasswordChange = { value -> vm.updateDraft { it.copy(password = value) } },
             onSecurityChange = { type -> vm.updateDraft { it.copy(security = type) } },
-            onConnect = showComingSoon,
+            onConnect = connect,
+            connecting = vm.connecting,
         )
     }
 }

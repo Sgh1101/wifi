@@ -31,6 +31,7 @@ import io.github.sgh1101.wifiscan.core.SecurityType
 import io.github.sgh1101.wifiscan.core.SsidCandidate
 import io.github.sgh1101.wifiscan.core.StableResultGate
 import io.github.sgh1101.wifiscan.core.uprightSize
+import io.github.sgh1101.wifiscan.wifi.SaveOutcome
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.ExecutorService
@@ -70,6 +71,9 @@ data class ResultDraft(
     /** 카드마다 다른 값 (화면 상태를 카드별로 초기화할 때 써요) */
     val id: Long = SystemClock.elapsedRealtimeNanos(),
 )
+
+/** 저장 완료 화면에 보여줄 내용 */
+data class DoneState(val ssid: String, val alreadySaved: Boolean)
 
 class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -114,6 +118,14 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 한 번만 보여줄 안내 (토스트) */
     var message by mutableStateOf<Int?>(null)
+        private set
+
+    /** 시스템 저장 창이 떠 있는 동안 true */
+    var connecting by mutableStateOf(false)
+        private set
+
+    /** 저장이 끝나면 완료 화면을 보여줘요. */
+    var done by mutableStateOf<DoneState?>(null)
         private set
 
     private fun onFrame(frame: FrameText) {
@@ -240,6 +252,38 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
     fun messageShown() {
         message = null
+    }
+
+    // ---- 와이파이 저장 ----
+
+    fun onSaveStarted() {
+        connecting = true
+    }
+
+    /** 저장 창을 열 수 없을 때 (이름·비번이 규칙에 안 맞거나 폰이 지원하지 않음) */
+    fun onSaveFailedToStart(@StringRes reason: Int) {
+        connecting = false
+        message = reason
+    }
+
+    fun onSaveResult(outcome: SaveOutcome) {
+        connecting = false
+        val current = draft ?: return
+        when (outcome) {
+            SaveOutcome.SAVED, SaveOutcome.ALREADY_SAVED -> {
+                done = DoneState(current.ssid, alreadySaved = outcome == SaveOutcome.ALREADY_SAVED)
+                draft = null
+                liveText = null
+            }
+            SaveOutcome.CANCELLED -> message = R.string.save_cancelled
+            SaveOutcome.FAILED -> message = R.string.save_failed
+        }
+    }
+
+    /** 완료 화면의 [다시 스캔] */
+    fun rescan() {
+        done = null
+        dismissResult()
     }
 
     override fun onCleared() {

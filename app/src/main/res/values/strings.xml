@@ -43,11 +43,20 @@
     <string name="open_network_note">비밀번호 없이 연결해요</string>
     <string name="connect">연결하기</string>
     <string name="rescan">다시 스캔</string>
+    <string name="save_cancelled">저장을 취소했어요</string>
+    <string name="save_failed">저장하지 못했어요. 이름과 비밀번호를 확인해 주세요</string>
+    <string name="save_invalid">이 이름이나 비밀번호는 저장할 수 없어요</string>
+    <string name="save_unavailable">이 폰에서는 와이파이 저장 창을 열 수 없어요</string>
 
     <string name="error_ssid_too_long">이름이 너무 길어요 (최대 32바이트)</string>
     <string name="error_password_too_short">비밀번호는 %1$d자 이상이에요 (지금 %2$d자)</string>
     <string name="error_password_too_long">비밀번호는 63자까지예요</string>
     <string name="error_password_not_ascii">영문·숫자·기호만 쓸 수 있어요</string>
+
+    <!-- 완료 -->
+    <string name="done_title">저장했어요!\n곧 연결돼요</string>
+    <string name="done_title_existing">이미 저장돼 있어요\n곧 연결돼요</string>
+    <string name="done_note">와이파이가 켜져 있고 공유기 근처에 있으면 자동으로 연결돼요</string>
 
     <!-- 헷갈리는 글자 확인 -->
     <string name="confusable_title">헷갈리기 쉬운 글자가 있어요</string>
