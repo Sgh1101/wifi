@@ -10,17 +10,20 @@
     <string name="hint_try_shutter">이름·비밀번호 표시를 못 찾았어요\n촬영 버튼을 눌러 직접 골라 주세요</string>
     <string name="capture_nothing_found">글자를 찾지 못했어요. 조금 더 가까이 비춰 주세요</string>
     <string name="capture_failed">사진을 찍지 못했어요. 다시 해 주세요</string>
+    <string name="gallery_failed">사진을 읽지 못했어요</string>
+    <string name="gallery_nothing_found">사진에서 글자를 찾지 못했어요</string>
+    <string name="camera_unavailable">카메라를 켤 수 없어요. 갤러리에서 사진을 골라 주세요</string>
     <string name="cd_shutter">찍어서 인식하기</string>
     <string name="cd_gallery">갤러리에서 사진 고르기</string>
     <string name="cd_torch_on">손전등 켜기</string>
     <string name="cd_torch_off">손전등 끄기</string>
-    <string name="coming_soon">다음 단계에서 연결돼요</string>
 
     <!-- 카메라 권한 -->
     <string name="permission_title">카메라를 켜야 스캔할 수 있어요</string>
     <string name="permission_body">와이파이 스티커나 안내문을 비추면 이름과 비밀번호를 읽어요.\n사진은 저장하거나 어디로도 보내지 않아요.</string>
     <string name="permission_allow">카메라 허용하기</string>
     <string name="permission_open_settings">설정에서 허용하기</string>
+    <string name="permission_use_gallery">갤러리 사진으로 하기</string>
 
     <!-- 결과 카드 -->
     <string name="result_title_found">와이파이를 찾았어요</string>
@@ -57,6 +60,8 @@
     <string name="done_title">저장했어요!\n곧 연결돼요</string>
     <string name="done_title_existing">이미 저장돼 있어요\n곧 연결돼요</string>
     <string name="done_note">와이파이가 켜져 있고 공유기 근처에 있으면 자동으로 연결돼요</string>
+    <string name="done_wifi_off">폰의 와이파이가 꺼져 있어요. 켜면 바로 연결돼요</string>
+    <string name="turn_on_wifi">와이파이 켜기</string>
 
     <!-- 헷갈리는 글자 확인 -->
     <string name="confusable_title">헷갈리기 쉬운 글자가 있어요</string>

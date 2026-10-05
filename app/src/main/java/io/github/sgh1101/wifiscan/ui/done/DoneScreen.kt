@@ -1,5 +1,6 @@
 package io.github.sgh1101.wifiscan.ui.done
 
+import android.content.ActivityNotFoundException
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -19,22 +20,31 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.sgh1101.wifiscan.R
+import io.github.sgh1101.wifiscan.wifi.isWifiEnabled
+import io.github.sgh1101.wifiscan.wifi.wifiPanelIntent
 
 /** 완료 화면: 큰 파란 체크, "저장했어요! 곧 연결돼요", [다시 스캔] */
 @Composable
@@ -45,6 +55,10 @@ fun DoneScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    // 와이파이가 꺼져 있으면 "곧 연결돼요"가 안 되니까 켜는 버튼을 보여줘요.
+    var wifiOn by remember { mutableStateOf(context.isWifiEnabled()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { wifiOn = context.isWifiEnabled() }
     val scale = remember { Animatable(0.5f) }
     LaunchedEffect(Unit) {
         scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow))
@@ -116,12 +130,30 @@ fun DoneScreen(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.done_note),
+                text = stringResource(if (wifiOn) R.string.done_note else R.string.done_wifi_off),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+        }
+        if (!wifiOn) {
+            OutlinedButton(
+                onClick = {
+                    try {
+                        context.startActivity(wifiPanelIntent())
+                    } catch (e: ActivityNotFoundException) {
+                        // 패널을 지원하지 않는 폰이면 아무것도 하지 않아요.
+                    }
+                },
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+            ) {
+                Text(stringResource(R.string.turn_on_wifi), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(12.dp))
         }
         Button(
             onClick = onRescan,

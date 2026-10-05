@@ -10,13 +10,23 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
+import androidx.camera.core.TorchState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,14 +40,18 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.ui.common.SystemBarIcons
 import io.github.sgh1101.wifiscan.ui.common.findActivity
+import io.github.sgh1101.wifiscan.ui.common.vibrateShort
 import io.github.sgh1101.wifiscan.ui.result.ResultSheet
 import io.github.sgh1101.wifiscan.wifi.WifiSaver
 
@@ -47,6 +61,25 @@ private fun Context.hasCameraPermission(): Boolean =
 @Composable
 fun ScanScreen(vm: ScanViewModel = viewModel()) {
     val context = LocalContext.current
+    var hasPermission by remember { mutableStateOf(context.hasCameraPermission()) }
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasPermission = granted
+        askedOnce = true
+    }
+
+    // 갤러리(사진 선택기): 저장소 권한 없이 고른 사진 한 장만 받아요.
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) vm.recognizeGallery(uri)
+    }
+    val openGallery = {
+        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
     // 시스템 "네트워크 저장" 창 → [저장] 결과
     val saveLauncher = rememberLauncherForActivityResult(
@@ -73,16 +106,6 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
         }
     }
 
-    var hasPermission by remember { mutableStateOf(context.hasCameraPermission()) }
-    var askedOnce by rememberSaveable { mutableStateOf(false) }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        hasPermission = granted
-        askedOnce = true
-    }
-
     // 앱을 켜면 바로 카메라 권한부터 물어봐요.
     LaunchedEffect(Unit) {
         if (!hasPermission && !askedOnce) permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -101,38 +124,11 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
         }
     }
 
-    val showComingSoon = {
-        Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
-    }
-
-    SystemBarIcons(lightIcons = hasPermission)
-
-    if (!hasPermission) {
-        val activity = context.findActivity()
-        val permanentlyDenied = askedOnce && activity != null &&
-            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
-        PermissionContent(
-            permanentlyDenied = permanentlyDenied,
-            onRequest = {
-                if (permanentlyDenied) {
-                    context.startActivity(
-                        Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null),
-                        ),
-                    )
-                } else {
-                    permissionLauncher.launch(Manifest.permission.CAMERA)
-                }
-            },
-        )
-        return
-    }
-
-    // 인식에 성공하면 프레임이 파랗게 반짝여요.
+    // 인식에 성공하면 프레임이 파랗게 반짝이고 짧게 진동해요.
     val flash = remember { Animatable(0f) }
     LaunchedEffect(vm.recognizedCount) {
         if (vm.recognizedCount > 0) {
+            context.vibrateShort()
             flash.snapTo(1f)
             flash.animateTo(0f, tween(durationMillis = 700))
         }
@@ -142,6 +138,21 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
     BackHandler(enabled = draft != null) { vm.dismissResult() }
 
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    var torchOn by remember { mutableStateOf(false) }
+    val darkTheme = isSystemInDarkTheme()
+
+    // 손전등 버튼은 카메라의 실제 상태를 따라가요. (저장 창에 다녀오면 꺼질 수 있어요)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(camera, lifecycleOwner) {
+        val torchState = camera?.cameraInfo?.torchState
+        val observer = Observer<Int> { state -> torchOn = state == TorchState.ON }
+        torchState?.observe(lifecycleOwner, observer)
+        onDispose { torchState?.removeObserver(observer) }
+    }
+
+    // 카메라 화면은 늘 어두워서 흰 아이콘, 권한 안내 화면은 테마를 따라요.
+    SystemBarIcons(lightIcons = hasPermission || darkTheme)
 
     Box(
         modifier = Modifier
@@ -152,26 +163,66 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
                 vm.viewSize = it
             },
     ) {
-        CameraPreview(
-            modifier = Modifier.fillMaxSize(),
-            analyzer = vm.analyzer,
-            analysisExecutor = vm.analysisExecutor,
-            imageCapture = vm.imageCapture,
-        )
-        if (draft == null) {
-            RecognizedTextOverlay(frameText = vm.liveText, viewSize = viewSize)
+        if (hasPermission) {
+            CameraPreview(
+                modifier = Modifier.fillMaxSize(),
+                analyzer = vm.analyzer,
+                analysisExecutor = vm.analysisExecutor,
+                imageCapture = vm.imageCapture,
+                onCameraReady = { camera = it },
+                onCameraError = {
+                    camera = null
+                    Toast.makeText(context, R.string.camera_unavailable, Toast.LENGTH_LONG).show()
+                },
+            )
+            if (draft == null) {
+                RecognizedTextOverlay(frameText = vm.liveText, viewSize = viewSize)
+            }
+            ScanOverlay(hint = stringResource(vm.hint.text), flash = flash.value)
+            ScanControls(
+                onGallery = openGallery,
+                onShutter = vm::capture,
+                onTorch = { camera?.cameraControl?.enableTorch(!torchOn) },
+                torchOn = torchOn,
+                torchAvailable = camera?.cameraInfo?.hasFlashUnit() == true,
+                shutterEnabled = draft == null && camera != null,
+                busy = vm.processing,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        } else {
+            val activity = context.findActivity()
+            val permanentlyDenied = askedOnce && activity != null &&
+                !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+            PermissionContent(
+                permanentlyDenied = permanentlyDenied,
+                onRequest = {
+                    if (permanentlyDenied) {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null),
+                            ),
+                        )
+                    } else {
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                },
+                secondaryAction = {
+                    // 카메라 없이도 갤러리 사진으로 쓸 수 있어요.
+                    TextButton(
+                        onClick = openGallery,
+                        enabled = !vm.processing,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                    ) {
+                        Text(stringResource(R.string.permission_use_gallery))
+                    }
+                },
+            )
         }
-        ScanOverlay(hint = stringResource(vm.hint.text), flash = flash.value)
-        ScanControls(
-            onGallery = showComingSoon,
-            onShutter = vm::capture,
-            onTorch = showComingSoon,
-            torchOn = false,
-            torchAvailable = true,
-            shutterEnabled = draft == null,
-            busy = vm.processing,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+
         ResultSheet(
             draft = draft,
             onDismiss = vm::dismissResult,

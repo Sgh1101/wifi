@@ -2,6 +2,7 @@ package io.github.sgh1101.wifiscan.ui.scan
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import android.util.Size
@@ -34,6 +35,7 @@ import io.github.sgh1101.wifiscan.core.uprightSize
 import io.github.sgh1101.wifiscan.wifi.SaveOutcome
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -234,10 +236,43 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
+    // ---- 갤러리 사진 ----
+
+    fun recognizeGallery(uri: Uri) {
+        if (processing) return
+        processing = true
+        analyzer.paused = true
+        gate.reset()
+        // 사진 파일을 읽고 줄이는 일은 무거워서 백그라운드에서 해요.
+        analysisExecutor.execute {
+            val image = try {
+                InputImage.fromFilePath(getApplication<Application>(), uri)
+            } catch (e: IOException) {
+                Log.w(TAG, "사진을 열지 못했어요", e)
+                null
+            }
+            mainExecutor.execute {
+                if (image == null) {
+                    failProcessing(R.string.gallery_failed)
+                    return@execute
+                }
+                recognizer.process(image)
+                    .addOnSuccessListener { text ->
+                        // 사진은 전체에서 찾아요.
+                        onStillRecognized(CredentialExtractor.extract(text.toOcrLines()), ResultSource.GALLERY)
+                    }
+                    .addOnFailureListener { e ->
+                        Log.w(TAG, "글자 인식 실패", e)
+                        failProcessing(R.string.gallery_failed)
+                    }
+            }
+        }
+    }
+
     private fun onStillRecognized(extraction: Extraction, source: ResultSource) {
         processing = false
         if (extraction.ssids.isEmpty() && extraction.password == null && extraction.tokens.isEmpty()) {
-            message = R.string.capture_nothing_found
+            message = if (source == ResultSource.GALLERY) R.string.gallery_nothing_found else R.string.capture_nothing_found
             analyzer.paused = false
             return
         }
