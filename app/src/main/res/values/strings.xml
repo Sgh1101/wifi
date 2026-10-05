@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">와이파이 스캔</string>
+
+    <!-- 스캔 화면 -->
+    <string name="scan_hint">와이파이 이름과 비밀번호가\n프레임 안에 보이게 비춰 주세요</string>
+    <string name="cd_shutter">찍어서 인식하기</string>
+    <string name="cd_gallery">갤러리에서 사진 고르기</string>
+    <string name="cd_torch_on">손전등 켜기</string>
+    <string name="cd_torch_off">손전등 끄기</string>
+    <string name="coming_soon">다음 단계에서 연결돼요</string>
+
+    <!-- 카메라 권한 -->
+    <string name="permission_title">카메라를 켜야 스캔할 수 있어요</string>
+    <string name="permission_body">와이파이 스티커나 안내문을 비추면 이름과 비밀번호를 읽어요.\n사진은 저장하거나 어디로도 보내지 않아요.</string>
+    <string name="permission_allow">카메라 허용하기</string>
+    <string name="permission_open_settings">설정에서 허용하기</string>
+</resources>

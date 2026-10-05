@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 실제 화면은 Compose로 그리고, 여기서는 시작 순간의 배경색만 정해요. -->
+    <style name="Theme.WifiScan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>
