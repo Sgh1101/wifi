@@ -9,6 +9,8 @@
     <string name="cd_torch_on">손전등 켜기</string>
     <string name="cd_torch_off">손전등 끄기</string>
     <string name="coming_soon">다음 단계에서 연결돼요</string>
+    <string name="recognized_text_title">프레임 안에서 읽은 글자</string>
+    <string name="recognized_text_empty">글자를 찾는 중…</string>
 
     <!-- 카메라 권한 -->
     <string name="permission_title">카메라를 켜야 스캔할 수 있어요</string>

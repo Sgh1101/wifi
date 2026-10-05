@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "WifiScan"
 include(":app")
+include(":core")
