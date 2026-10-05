@@ -46,8 +46,13 @@ QR은 폰 안에서 만들고, 보여주는 동안 화면을 최대 밝기로 �
 
 ## 폰에 설치하기
 
-1. GitHub 저장소의 **Actions** 탭 → 원하는 커밋의 빌드 → 아래 **Artifacts**에서 `wifi-scan-debug-apk` 다운로드
-2. 압축을 풀고 `wifi-scan-xxxxxxx.apk` 설치 (처음이면 "출처를 알 수 없는 앱 설치" 허용)
+**가장 쉬운 방법:** 폰 브라우저에서 GitHub에 로그인한 채로 아래 주소를 열면 최신 APK가 바로 받아져요.
+
+https://github.com/Sgh1101/wifi/raw/apk-latest/wifi-scan.apk
+
+(기본 브랜치에 새 커밋이 올라갈 때마다 CI가 이 파일을 최신으로 바꿔요. 처음 설치할 때는 "출처를 알 수 없는 앱 설치"를 허용해 주세요.)
+
+특정 커밋의 APK가 필요하면: **Actions** 탭 → 그 커밋의 빌드 → **Artifacts**의 `wifi-scan-debug-apk` (압축 파일)
 
 모든 빌드가 같은 디버그 키로 서명돼서, 새 버전을 지우지 않고 덮어 설치할 수 있어요.
 
