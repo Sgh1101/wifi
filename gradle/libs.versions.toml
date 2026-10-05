@@ -8,6 +8,7 @@ composeBom = "2026.09.00"
 camerax = "1.6.2"
 mlkitText = "16.0.1"
 junit = "4.13.2"
+zxing = "3.5.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -28,6 +29,8 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 # 한국어 글자 인식(모델이 앱에 내장돼서 다운로드 없이 오프라인으로 동작)
 mlkit-text-recognition-korean = { group = "com.google.mlkit", name = "text-recognition-korean", version.ref = "mlkitText" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+# QR 코드 만들기 (인터넷 없이 폰 안에서 생성)
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

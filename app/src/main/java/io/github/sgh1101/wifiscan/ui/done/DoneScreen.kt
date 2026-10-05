@@ -43,14 +43,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.sgh1101.wifiscan.R
+import io.github.sgh1101.wifiscan.core.WifiCredentials
+import io.github.sgh1101.wifiscan.ui.history.HistoryToggleRow
 import io.github.sgh1101.wifiscan.wifi.isWifiEnabled
 import io.github.sgh1101.wifiscan.wifi.wifiPanelIntent
 
-/** 완료 화면: 큰 파란 체크, "저장했어요! 곧 연결돼요", [다시 스캔] */
+/** 완료 화면: 큰 파란 체크, "저장했어요! 곧 연결돼요", 최근 기록 스위치, [QR 만들기] [다시 스캔] */
 @Composable
 fun DoneScreen(
-    ssid: String,
+    credentials: WifiCredentials,
     alreadySaved: Boolean,
+    historyEnabled: Boolean,
+    onHistoryToggle: (Boolean) -> Unit,
+    onShowQr: () -> Unit,
     onRescan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,7 +86,7 @@ fun DoneScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(136.dp)
+                    .size(120.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
@@ -94,10 +99,10 @@ fun DoneScreen(
                     painter = painterResource(R.drawable.ic_check),
                     contentDescription = null,
                     tint = colors.onPrimary,
-                    modifier = Modifier.size(80.dp),
+                    modifier = Modifier.size(72.dp),
                 )
             }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(28.dp))
             Text(
                 text = stringResource(if (alreadySaved) R.string.done_title_existing else R.string.done_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -121,7 +126,7 @@ fun DoneScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = ssid,
+                    text = credentials.ssid,
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onPrimaryContainer,
                     maxLines = 1,
@@ -136,6 +141,9 @@ fun DoneScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            Spacer(Modifier.height(24.dp))
+            // 최근 기록 (기본 꺼짐): 켜면 이 와이파이부터 기록해요.
+            HistoryToggleRow(enabled = historyEnabled, onToggle = onHistoryToggle)
         }
         if (!wifiOn) {
             OutlinedButton(
@@ -155,14 +163,31 @@ fun DoneScreen(
             }
             Spacer(Modifier.height(12.dp))
         }
-        Button(
-            onClick = onRescan,
-            shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-        ) {
-            Text(stringResource(R.string.rescan), style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = onShowQr,
+                shape = CircleShape,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_qr_code),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.qr_make), style = MaterialTheme.typography.labelLarge)
+            }
+            Button(
+                onClick = onRescan,
+                shape = CircleShape,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp),
+            ) {
+                Text(stringResource(R.string.rescan), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }

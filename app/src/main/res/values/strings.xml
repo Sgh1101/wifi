@@ -63,6 +63,26 @@
     <string name="done_wifi_off">폰의 와이파이가 꺼져 있어요. 켜면 바로 연결돼요</string>
     <string name="turn_on_wifi">와이파이 켜기</string>
 
+    <!-- 와이파이 QR -->
+    <string name="qr_make">QR 만들기</string>
+    <string name="qr_title">와이파이 QR</string>
+    <string name="qr_hint">다른 폰의 카메라로 비추면 바로 연결돼요</string>
+    <string name="qr_failed">QR을 만들지 못했어요</string>
+    <string name="close">닫기</string>
+
+    <!-- 최근 기록 (기본 꺼짐) -->
+    <string name="history_title">최근 기록</string>
+    <string name="history_open">최근 기록 %1$d</string>
+    <string name="history_subtitle">탭하면 다시 연결할 수 있어요</string>
+    <string name="history_toggle">최근 기록 남기기</string>
+    <string name="history_toggle_off_desc">저장한 와이파이를 이 폰에만 암호화해서 보관해요</string>
+    <string name="history_toggle_on_desc">끄면 기록이 모두 지워져요</string>
+    <string name="history_empty">아직 기록이 없어요</string>
+    <string name="cd_history_qr">QR 보기</string>
+    <string name="cd_history_delete">기록에서 지우기</string>
+    <string name="security_label_wpa2">WPA2</string>
+    <string name="security_label_wpa3">WPA3</string>
+
     <!-- 헷갈리는 글자 확인 -->
     <string name="confusable_title">헷갈리기 쉬운 글자가 있어요</string>
     <string name="confusable_reveal">눈 아이콘을 눌러 스티커와 같은지 확인해 주세요</string>

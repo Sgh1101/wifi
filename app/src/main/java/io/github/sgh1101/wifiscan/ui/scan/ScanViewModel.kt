@@ -29,14 +29,20 @@ import io.github.sgh1101.wifiscan.camera.TextAnalyzer
 import io.github.sgh1101.wifiscan.camera.toOcrLines
 import io.github.sgh1101.wifiscan.core.CredentialExtractor
 import io.github.sgh1101.wifiscan.core.Extraction
+import io.github.sgh1101.wifiscan.core.NetworkHistory
 import io.github.sgh1101.wifiscan.core.OcrLine
+import io.github.sgh1101.wifiscan.core.SavedNetwork
 import io.github.sgh1101.wifiscan.core.SecurityType
 import io.github.sgh1101.wifiscan.core.SsidCandidate
 import io.github.sgh1101.wifiscan.core.StableResultGate
+import io.github.sgh1101.wifiscan.core.WifiCredentials
 import io.github.sgh1101.wifiscan.core.uprightSize
+import io.github.sgh1101.wifiscan.history.HistoryStore
 import io.github.sgh1101.wifiscan.wifi.SaveOutcome
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -60,7 +66,7 @@ enum class ScanHint(@param:StringRes val text: Int) {
     TRY_SHUTTER(R.string.hint_try_shutter),
 }
 
-enum class ResultSource { AUTO, MANUAL, GALLERY }
+enum class ResultSource { AUTO, MANUAL, GALLERY, HISTORY }
 
 /** 결과 카드에서 고치는 중인 값 */
 data class ResultDraft(
@@ -77,7 +83,7 @@ data class ResultDraft(
 )
 
 /** 저장 완료 화면에 보여줄 내용 */
-data class DoneState(val ssid: String, val alreadySaved: Boolean)
+data class DoneState(val credentials: WifiCredentials, val alreadySaved: Boolean)
 
 class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -145,8 +151,36 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     var done by mutableStateOf<DoneState?>(null)
         private set
 
+    // ---- 최근 기록 (기본 꺼짐) · QR ----
+
+    private val historyStore = HistoryStore(app)
+
+    var historyEnabled by mutableStateOf(historyStore.isEnabled)
+        private set
+
+    /** 최신이 맨 앞 */
+    var history by mutableStateOf<List<SavedNetwork>>(emptyList())
+        private set
+
+    var historyVisible by mutableStateOf(false)
+        private set
+
+    /** 보여줄 와이파이 QR (없으면 null) */
+    var qrTarget by mutableStateOf<WifiCredentials?>(null)
+        private set
+
+    init {
+        if (historyEnabled) {
+            viewModelScope.launch {
+                val loaded = withContext(Dispatchers.IO) { historyStore.load() }
+                // 불러오는 사이에 추가된 기록이 있으면 그것을 앞에 둬요.
+                history = NetworkHistory.merge(history, loaded)
+            }
+        }
+    }
+
     private fun onFrame(frame: FrameText) {
-        if (draft != null || processing) return
+        if (draft != null || processing || historyVisible) return
         liveText = frame
         val lines = frame.linesInGuideFrame(viewSize)
         val extraction = CredentialExtractor.extract(lines)
@@ -323,9 +357,15 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         val current = draft ?: return
         when (outcome) {
             SaveOutcome.SAVED, SaveOutcome.ALREADY_SAVED -> {
-                done = DoneState(current.ssid, alreadySaved = outcome == SaveOutcome.ALREADY_SAVED)
+                val credentials = WifiCredentials(
+                    ssid = current.ssid,
+                    password = if (current.security == SecurityType.OPEN) "" else current.password,
+                    security = current.security,
+                )
+                done = DoneState(credentials, alreadySaved = outcome == SaveOutcome.ALREADY_SAVED)
                 draft = null
                 liveText = null
+                if (historyEnabled) addToHistory(credentials)
             }
             SaveOutcome.CANCELLED -> message = R.string.save_cancelled
             SaveOutcome.FAILED -> message = R.string.save_failed
@@ -336,6 +376,75 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     fun rescan() {
         done = null
         dismissResult()
+    }
+
+    // ---- 최근 기록 ----
+
+    /** 완료 화면·기록 시트의 스위치. 끄면 기록을 모두 지워요. */
+    fun changeHistoryEnabled(enabled: Boolean) {
+        if (enabled == historyEnabled) return
+        historyEnabled = enabled
+        historyStore.isEnabled = enabled
+        if (enabled) {
+            done?.let { addToHistory(it.credentials) }
+        } else {
+            history = emptyList()
+            hideHistory()
+            viewModelScope.launch(Dispatchers.IO) { historyStore.clear() }
+        }
+    }
+
+    private fun addToHistory(credentials: WifiCredentials) {
+        history = NetworkHistory.add(history, SavedNetwork(credentials, System.currentTimeMillis()))
+        persistHistory()
+    }
+
+    fun deleteHistoryEntry(entry: SavedNetwork) {
+        history = history - entry
+        persistHistory()
+    }
+
+    private fun persistHistory() {
+        val snapshot = history
+        viewModelScope.launch(Dispatchers.IO) { historyStore.save(snapshot) }
+    }
+
+    fun showHistory() {
+        if (draft != null || processing) return
+        historyVisible = true
+        analyzer.paused = true
+    }
+
+    fun hideHistory() {
+        if (!historyVisible) return
+        historyVisible = false
+        analyzer.paused = draft != null || processing
+    }
+
+    /** 기록을 탭하면 결과 카드로 열어서 [연결하기]로 다시 저장할 수 있어요. */
+    fun openHistoryEntry(entry: SavedNetwork) {
+        historyVisible = false
+        analyzer.paused = true
+        val credentials = entry.credentials
+        draft = ResultDraft(
+            ssid = credentials.ssid,
+            password = credentials.password,
+            security = credentials.security,
+            ssidCandidates = emptyList(),
+            tokens = emptyList(),
+            complete = true,
+            source = ResultSource.HISTORY,
+        )
+    }
+
+    // ---- QR ----
+
+    fun showQr(credentials: WifiCredentials) {
+        qrTarget = credentials
+    }
+
+    fun closeQr() {
+        qrTarget = null
     }
 
     override fun onCleared() {

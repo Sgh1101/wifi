@@ -19,10 +19,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -52,6 +62,7 @@ import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.ui.common.SystemBarIcons
 import io.github.sgh1101.wifiscan.ui.common.findActivity
 import io.github.sgh1101.wifiscan.ui.common.vibrateShort
+import io.github.sgh1101.wifiscan.ui.history.HistorySheet
 import io.github.sgh1101.wifiscan.ui.result.ResultSheet
 import io.github.sgh1101.wifiscan.wifi.WifiSaver
 
@@ -135,7 +146,10 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
     }
 
     val draft = vm.draft
-    BackHandler(enabled = draft != null) { vm.dismissResult() }
+    val historyVisible = vm.historyVisible
+    val qrOpen = vm.qrTarget != null
+    BackHandler(enabled = draft != null && !qrOpen) { vm.dismissResult() }
+    BackHandler(enabled = historyVisible && !qrOpen) { vm.hideHistory() }
 
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
     var camera by remember { mutableStateOf<Camera?>(null) }
@@ -177,16 +191,24 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
                 RecognizedTextOverlay(frameText = vm.liveText, viewSize = viewSize)
             }
             ScanOverlay(hint = stringResource(vm.hint.text), flash = flash.value)
-            ScanControls(
-                onGallery = openGallery,
-                onShutter = vm::capture,
-                onTorch = { camera?.cameraControl?.enableTorch(!torchOn) },
-                torchOn = torchOn,
-                torchAvailable = camera?.cameraInfo?.hasFlashUnit() == true,
-                shutterEnabled = draft == null && camera != null,
-                busy = vm.processing,
+            Column(
                 modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // 최근 기록을 켠 경우에만 보여요.
+                if (vm.historyEnabled && vm.history.isNotEmpty() && draft == null) {
+                    HistoryChip(count = vm.history.size, onClick = vm::showHistory)
+                }
+                ScanControls(
+                    onGallery = openGallery,
+                    onShutter = vm::capture,
+                    onTorch = { camera?.cameraControl?.enableTorch(!torchOn) },
+                    torchOn = torchOn,
+                    torchAvailable = camera?.cameraInfo?.hasFlashUnit() == true,
+                    shutterEnabled = draft == null && camera != null,
+                    busy = vm.processing,
+                )
+            }
         } else {
             val activity = context.findActivity()
             val permanentlyDenied = askedOnce && activity != null &&
@@ -230,5 +252,37 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
             onConnect = connect,
             connecting = vm.connecting,
         )
+
+        HistorySheet(
+            history = if (historyVisible) vm.history else null,
+            onDismiss = vm::hideHistory,
+            onOpen = vm::openHistoryEntry,
+            onShowQr = { vm.showQr(it.credentials) },
+            onDelete = vm::deleteHistoryEntry,
+            onTurnOff = { vm.changeHistoryEnabled(false) },
+        )
+    }
+}
+
+@Composable
+private fun HistoryChip(count: Int, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.5f),
+        contentColor = Color.White,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_history),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.history_open, count), style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
