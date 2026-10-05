@@ -4,8 +4,6 @@ import android.util.Log
 import android.util.Size
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
 import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
@@ -23,7 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.util.concurrent.Executor
 
 private const val TAG = "CameraPreview"
 
@@ -38,15 +35,13 @@ internal fun cameraResolutionSelector(preferred: Size): ResolutionSelector =
 
 /**
  * 전체 화면 카메라 프리뷰(후면 카메라).
- * [analyzer]를 주면 프레임마다 분석(글자 인식)도 하고, [imageCapture]를 주면 사진도 찍을 수 있어요.
+ * [useCases](글자 분석, 사진 촬영 등)를 프리뷰와 함께 연결해요.
  * 화면을 벗어나면(컴포지션에서 빠지면) 카메라를 놓아줘요.
  */
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
-    analyzer: ImageAnalysis.Analyzer? = null,
-    analysisExecutor: Executor? = null,
-    imageCapture: ImageCapture? = null,
+    useCases: List<UseCase> = emptyList(),
     onCameraReady: (Camera) -> Unit = {},
     onCameraError: (Throwable) -> Unit = {},
 ) {
@@ -79,23 +74,12 @@ fun CameraPreview(
                     .setResolutionSelector(cameraResolutionSelector(Size(1920, 1080)))
                     .build()
                 preview.setSurfaceProvider(previewView.surfaceProvider)
-                val useCases = mutableListOf<UseCase>(preview)
-
-                if (analyzer != null && analysisExecutor != null) {
-                    // 글자 인식에는 1280x720이면 충분하고 빨라요.
-                    val analysis = ImageAnalysis.Builder()
-                        .setResolutionSelector(cameraResolutionSelector(Size(1280, 720)))
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build()
-                    analysis.setAnalyzer(analysisExecutor, analyzer)
-                    useCases += analysis
-                }
-                if (imageCapture != null) useCases += imageCapture
 
                 cameraProvider.unbindAll()
                 val camera = cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
                     *useCases.toTypedArray(),
                 )
                 currentOnReady(camera)

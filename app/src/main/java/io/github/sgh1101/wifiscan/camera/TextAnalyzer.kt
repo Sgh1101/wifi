@@ -44,12 +44,18 @@ class TextAnalyzer(
         }
         val rotation = image.imageInfo.rotationDegrees
         val (width, height) = uprightSize(image.width, image.height, rotation)
-        recognizer.process(InputImage.fromMediaImage(mediaImage, rotation))
-            .addOnSuccessListener { text ->
-                if (!paused) onResult(FrameText(text.toOcrLines(), width, height))
-            }
-            .addOnFailureListener { e -> Log.w(TAG, "글자 인식 실패", e) }
-            .addOnCompleteListener { image.close() }
+        try {
+            recognizer.process(InputImage.fromMediaImage(mediaImage, rotation))
+                .addOnSuccessListener { text ->
+                    if (!paused) onResult(FrameText(text.toOcrLines(), width, height))
+                }
+                .addOnFailureListener { e -> Log.w(TAG, "글자 인식 실패", e) }
+                .addOnCompleteListener { image.close() }
+        } catch (e: Exception) {
+            // 인식기가 이미 닫힌 경우 등: 프레임을 돌려줘야 카메라가 멈추지 않아요.
+            Log.w(TAG, "글자 인식을 시작하지 못했어요", e)
+            image.close()
+        }
     }
 }
 

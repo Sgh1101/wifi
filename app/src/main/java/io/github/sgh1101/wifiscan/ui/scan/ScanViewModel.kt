@@ -7,9 +7,11 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import androidx.annotation.StringRes
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.UseCase
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,17 +86,30 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
 
     private val mainExecutor = app.mainExecutor
-    val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    val analyzer = TextAnalyzer(recognizer, ::onFrame)
+    private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val analyzer = TextAnalyzer(recognizer, ::onFrame)
+
+    /** 실시간 글자 인식: 1280x720이면 충분하고 빨라요. */
+    private val imageAnalysis: ImageAnalysis = ImageAnalysis.Builder()
+        .setResolutionSelector(cameraResolutionSelector(Size(1280, 720)))
+        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .build()
+        .also { it.setAnalyzer(analysisExecutor, analyzer) }
 
     /** 촬영 버튼용: 프리뷰보다 선명한 사진으로 한 번 더 읽어요. */
-    val imageCapture: ImageCapture = ImageCapture.Builder()
+    private val imageCapture: ImageCapture = ImageCapture.Builder()
         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
         .setResolutionSelector(cameraResolutionSelector(Size(1920, 1080)))
         .build()
 
+    /** 카메라 프리뷰에 함께 연결할 것들 */
+    val cameraUseCases: List<UseCase> = listOf(imageAnalysis, imageCapture)
+
     private val gate = StableResultGate(REQUIRED_STREAK)
     private var textSeenSince = 0L
+
+    /** 자동 인식 직후, 카드가 뜨기 전까지 true (그 사이 촬영·갤러리는 막아요) */
+    private var revealPending = false
 
     /** 화면(프리뷰) 크기. 프레임 안의 글자만 고를 때 써요. */
     var viewSize: IntSize = IntSize.Zero
@@ -140,6 +155,7 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         if (gate.offer(extraction.stableKey)) {
             gate.reset()
             analyzer.paused = true
+            revealPending = true
             recognizedCount++
             viewModelScope.launch {
                 delay(REVEAL_DELAY_MS)
@@ -167,6 +183,7 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun showResult(extraction: Extraction, source: ResultSource) {
         analyzer.paused = true
+        revealPending = false
         draft = ResultDraft(
             ssid = extraction.ssids.firstOrNull()?.ssid.orEmpty(),
             password = extraction.password.orEmpty(),
@@ -195,7 +212,7 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     // ---- 촬영 버튼: 자동 인식이 안 될 때 ----
 
     fun capture() {
-        if (processing || draft != null) return
+        if (processing || draft != null || revealPending) return
         processing = true
         analyzer.paused = true
         gate.reset()
@@ -239,7 +256,7 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     // ---- 갤러리 사진 ----
 
     fun recognizeGallery(uri: Uri) {
-        if (processing) return
+        if (processing || draft != null || revealPending) return
         processing = true
         analyzer.paused = true
         gate.reset()
@@ -323,6 +340,7 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         analyzer.paused = true
+        imageAnalysis.clearAnalyzer()
         analysisExecutor.shutdown()
         recognizer.close()
     }

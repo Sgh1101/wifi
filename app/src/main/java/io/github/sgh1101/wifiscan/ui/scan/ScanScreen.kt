@@ -166,9 +166,7 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
         if (hasPermission) {
             CameraPreview(
                 modifier = Modifier.fillMaxSize(),
-                analyzer = vm.analyzer,
-                analysisExecutor = vm.analysisExecutor,
-                imageCapture = vm.imageCapture,
+                useCases = vm.cameraUseCases,
                 onCameraReady = { camera = it },
                 onCameraError = {
                     camera = null
