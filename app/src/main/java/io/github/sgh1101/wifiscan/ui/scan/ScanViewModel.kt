@@ -1,17 +1,75 @@
 package io.github.sgh1101.wifiscan.ui.scan
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
+import android.util.Size
+import androidx.annotation.StringRes
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.camera.FrameText
 import io.github.sgh1101.wifiscan.camera.TextAnalyzer
+import io.github.sgh1101.wifiscan.camera.toOcrLines
+import io.github.sgh1101.wifiscan.core.CredentialExtractor
+import io.github.sgh1101.wifiscan.core.Extraction
+import io.github.sgh1101.wifiscan.core.OcrLine
+import io.github.sgh1101.wifiscan.core.SecurityType
+import io.github.sgh1101.wifiscan.core.SsidCandidate
+import io.github.sgh1101.wifiscan.core.StableResultGate
+import io.github.sgh1101.wifiscan.core.uprightSize
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+
+private const val TAG = "ScanViewModel"
+
+/** 같은 결과가 이만큼 연속으로 나와야 결과 카드를 띄워요. */
+private const val REQUIRED_STREAK = 3
+
+/** 프레임이 반짝이는 걸 보여준 뒤 카드를 띄우기까지의 시간 */
+private const val REVEAL_DELAY_MS = 380L
+
+/** 글자는 보이는데 라벨을 이만큼 못 찾으면 촬영 버튼을 권해요. */
+private const val NO_LABEL_HINT_MS = 4_000L
+
+enum class ScanHint(@param:StringRes val text: Int) {
+    AIM(R.string.hint_aim),
+    HOLD_STILL(R.string.hint_hold_still),
+    NEED_PASSWORD(R.string.hint_need_password),
+    NEED_NAME(R.string.hint_need_name),
+    TRY_SHUTTER(R.string.hint_try_shutter),
+}
+
+enum class ResultSource { AUTO, MANUAL, GALLERY }
+
+/** 결과 카드에서 고치는 중인 값 */
+data class ResultDraft(
+    val ssid: String,
+    val password: String,
+    val security: SecurityType,
+    val ssidCandidates: List<SsidCandidate>,
+    val tokens: List<String>,
+    /** 라벨로 이름·비번을 모두 찾았는지 (아니면 "직접 골라 주세요") */
+    val complete: Boolean,
+    val source: ResultSource,
+    /** 카드마다 다른 값 (화면 상태를 카드별로 초기화할 때 써요) */
+    val id: Long = SystemClock.elapsedRealtimeNanos(),
+)
 
 class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -19,15 +77,169 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     private val recognizer: TextRecognizer =
         TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
 
+    private val mainExecutor = app.mainExecutor
     val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     val analyzer = TextAnalyzer(recognizer, ::onFrame)
+
+    /** 촬영 버튼용: 프리뷰보다 선명한 사진으로 한 번 더 읽어요. */
+    val imageCapture: ImageCapture = ImageCapture.Builder()
+        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+        .setResolutionSelector(cameraResolutionSelector(Size(1920, 1080)))
+        .build()
+
+    private val gate = StableResultGate(REQUIRED_STREAK)
+    private var textSeenSince = 0L
+
+    /** 화면(프리뷰) 크기. 프레임 안의 글자만 고를 때 써요. */
+    var viewSize: IntSize = IntSize.Zero
 
     /** 가장 최근 프레임에서 읽은 글자 */
     var liveText by mutableStateOf<FrameText?>(null)
         private set
 
+    var hint by mutableStateOf(ScanHint.AIM)
+        private set
+
+    /** 자동 인식에 성공할 때마다 1씩 올라가요 (프레임 반짝임·진동 신호). */
+    var recognizedCount by mutableIntStateOf(0)
+        private set
+
+    /** 촬영한 사진을 읽는 중 */
+    var processing by mutableStateOf(false)
+        private set
+
+    /** 떠 있는 결과 카드 (없으면 null) */
+    var draft by mutableStateOf<ResultDraft?>(null)
+        private set
+
+    /** 한 번만 보여줄 안내 (토스트) */
+    var message by mutableStateOf<Int?>(null)
+        private set
+
     private fun onFrame(frame: FrameText) {
+        if (draft != null || processing) return
         liveText = frame
+        val lines = frame.linesInGuideFrame(viewSize)
+        val extraction = CredentialExtractor.extract(lines)
+        updateHint(lines, extraction)
+
+        if (gate.offer(extraction.stableKey)) {
+            gate.reset()
+            analyzer.paused = true
+            recognizedCount++
+            viewModelScope.launch {
+                delay(REVEAL_DELAY_MS)
+                showResult(extraction, ResultSource.AUTO)
+            }
+        }
+    }
+
+    private fun updateHint(lines: List<OcrLine>, extraction: Extraction) {
+        if (lines.isEmpty()) {
+            textSeenSince = 0L
+            hint = ScanHint.AIM
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (textSeenSince == 0L) textSeenSince = now
+        hint = when {
+            extraction.isComplete -> ScanHint.HOLD_STILL
+            extraction.ssids.isNotEmpty() -> ScanHint.NEED_PASSWORD
+            extraction.password != null -> ScanHint.NEED_NAME
+            now - textSeenSince > NO_LABEL_HINT_MS -> ScanHint.TRY_SHUTTER
+            else -> ScanHint.AIM
+        }
+    }
+
+    private fun showResult(extraction: Extraction, source: ResultSource) {
+        analyzer.paused = true
+        draft = ResultDraft(
+            ssid = extraction.ssids.firstOrNull()?.ssid.orEmpty(),
+            password = extraction.password.orEmpty(),
+            security = if (extraction.password == "") SecurityType.OPEN else SecurityType.WPA2,
+            ssidCandidates = extraction.ssids,
+            tokens = extraction.tokens,
+            complete = extraction.isComplete,
+            source = source,
+        )
+    }
+
+    fun updateDraft(transform: (ResultDraft) -> ResultDraft) {
+        draft = draft?.let(transform)
+    }
+
+    /** 결과 카드를 닫고 다시 스캔해요. */
+    fun dismissResult() {
+        draft = null
+        liveText = null
+        gate.reset()
+        textSeenSince = 0L
+        hint = ScanHint.AIM
+        analyzer.paused = false
+    }
+
+    // ---- 촬영 버튼: 자동 인식이 안 될 때 ----
+
+    fun capture() {
+        if (processing || draft != null) return
+        processing = true
+        analyzer.paused = true
+        gate.reset()
+        imageCapture.takePicture(analysisExecutor, object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                val rotation = image.imageInfo.rotationDegrees
+                val bitmap = try {
+                    image.toBitmap()
+                } catch (e: Exception) {
+                    Log.w(TAG, "사진 변환 실패", e)
+                    null
+                } finally {
+                    image.close()
+                }
+                mainExecutor.execute {
+                    if (bitmap == null) failProcessing(R.string.capture_failed) else recognizeStill(bitmap, rotation)
+                }
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                Log.w(TAG, "촬영 실패", exception)
+                mainExecutor.execute { failProcessing(R.string.capture_failed) }
+            }
+        })
+    }
+
+    private fun recognizeStill(bitmap: Bitmap, rotation: Int) {
+        val (width, height) = uprightSize(bitmap.width, bitmap.height, rotation)
+        recognizer.process(InputImage.fromBitmap(bitmap, rotation))
+            .addOnSuccessListener { text ->
+                // 촬영은 프레임 밖이라도 화면에 보이는 글자는 모두 써요.
+                val lines = FrameText(text.toOcrLines(), width, height).visibleLines(viewSize)
+                onStillRecognized(CredentialExtractor.extract(lines), ResultSource.MANUAL)
+            }
+            .addOnFailureListener { e ->
+                Log.w(TAG, "글자 인식 실패", e)
+                failProcessing(R.string.capture_nothing_found)
+            }
+    }
+
+    private fun onStillRecognized(extraction: Extraction, source: ResultSource) {
+        processing = false
+        if (extraction.ssids.isEmpty() && extraction.password == null && extraction.tokens.isEmpty()) {
+            message = R.string.capture_nothing_found
+            analyzer.paused = false
+            return
+        }
+        showResult(extraction, source)
+    }
+
+    private fun failProcessing(@StringRes text: Int) {
+        processing = false
+        message = text
+        analyzer.paused = draft != null
+    }
+
+    fun messageShown() {
+        message = null
     }
 
     override fun onCleared() {

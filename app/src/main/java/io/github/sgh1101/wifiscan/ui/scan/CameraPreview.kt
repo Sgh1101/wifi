@@ -5,6 +5,7 @@ import android.util.Size
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
 import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
@@ -37,7 +38,7 @@ internal fun cameraResolutionSelector(preferred: Size): ResolutionSelector =
 
 /**
  * 전체 화면 카메라 프리뷰(후면 카메라).
- * [analyzer]를 주면 프레임마다 분석(글자 인식)도 해요.
+ * [analyzer]를 주면 프레임마다 분석(글자 인식)도 하고, [imageCapture]를 주면 사진도 찍을 수 있어요.
  * 화면을 벗어나면(컴포지션에서 빠지면) 카메라를 놓아줘요.
  */
 @Composable
@@ -45,6 +46,7 @@ fun CameraPreview(
     modifier: Modifier = Modifier,
     analyzer: ImageAnalysis.Analyzer? = null,
     analysisExecutor: Executor? = null,
+    imageCapture: ImageCapture? = null,
     onCameraReady: (Camera) -> Unit = {},
     onCameraError: (Throwable) -> Unit = {},
 ) {
@@ -88,6 +90,7 @@ fun CameraPreview(
                     analysis.setAnalyzer(analysisExecutor, analyzer)
                     useCases += analysis
                 }
+                if (imageCapture != null) useCases += imageCapture
 
                 cameraProvider.unbindAll()
                 val camera = cameraProvider.bindToLifecycle(

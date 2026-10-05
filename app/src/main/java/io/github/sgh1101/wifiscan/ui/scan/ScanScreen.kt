@@ -7,17 +7,14 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,14 +24,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -43,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.ui.common.SystemBarIcons
 import io.github.sgh1101.wifiscan.ui.common.findActivity
+import io.github.sgh1101.wifiscan.ui.result.ResultSheet
 
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -67,6 +62,15 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
     // 설정 화면에서 권한을 켜고 돌아온 경우
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasPermission = context.hasCameraPermission()
+    }
+
+    // 한 번만 보여줄 안내
+    val message = vm.message
+    LaunchedEffect(message) {
+        if (message != null) {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            vm.messageShown()
+        }
     }
 
     val showComingSoon = {
@@ -97,67 +101,56 @@ fun ScanScreen(vm: ScanViewModel = viewModel()) {
         return
     }
 
+    // 인식에 성공하면 프레임이 파랗게 반짝여요.
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(vm.recognizedCount) {
+        if (vm.recognizedCount > 0) {
+            flash.snapTo(1f)
+            flash.animateTo(0f, tween(durationMillis = 700))
+        }
+    }
+
+    val draft = vm.draft
+    BackHandler(enabled = draft != null) { vm.dismissResult() }
+
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
-    val liveText = vm.liveText
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onSizeChanged { viewSize = it },
+            .onSizeChanged {
+                viewSize = it
+                vm.viewSize = it
+            },
     ) {
         CameraPreview(
             modifier = Modifier.fillMaxSize(),
             analyzer = vm.analyzer,
             analysisExecutor = vm.analysisExecutor,
+            imageCapture = vm.imageCapture,
         )
-        ScanOverlay(hint = stringResource(R.string.scan_hint))
-        RecognizedTextOverlay(frameText = liveText, viewSize = viewSize)
-
-        // 2단계 확인용: 프레임 안에서 읽은 글자를 그대로 보여줘요.
-        val linesInFrame = liveText?.linesInGuideFrame(viewSize).orEmpty()
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 20.dp, end = 20.dp, bottom = 200.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.Black.copy(alpha = 0.55f))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.recognized_text_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            )
-            if (linesInFrame.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.recognized_text_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.7f),
-                )
-            } else {
-                linesInFrame.take(6).forEach { line ->
-                    Text(
-                        text = line.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        if (draft == null) {
+            RecognizedTextOverlay(frameText = vm.liveText, viewSize = viewSize)
         }
-
+        ScanOverlay(hint = stringResource(vm.hint.text), flash = flash.value)
         ScanControls(
             onGallery = showComingSoon,
-            onShutter = showComingSoon,
+            onShutter = vm::capture,
             onTorch = showComingSoon,
             torchOn = false,
             torchAvailable = true,
-            shutterEnabled = true,
-            busy = false,
+            shutterEnabled = draft == null,
+            busy = vm.processing,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        ResultSheet(
+            draft = draft,
+            onDismiss = vm::dismissResult,
+            onSsidChange = { value -> vm.updateDraft { it.copy(ssid = value) } },
+            onPasswordChange = { value -> vm.updateDraft { it.copy(password = value) } },
+            onSecurityChange = { type -> vm.updateDraft { it.copy(security = type) } },
+            onConnect = showComingSoon,
         )
     }
 }

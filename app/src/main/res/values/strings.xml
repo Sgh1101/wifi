@@ -3,18 +3,60 @@
     <string name="app_name">와이파이 스캔</string>
 
     <!-- 스캔 화면 -->
-    <string name="scan_hint">와이파이 이름과 비밀번호가\n프레임 안에 보이게 비춰 주세요</string>
+    <string name="hint_aim">와이파이 이름과 비밀번호가\n프레임 안에 보이게 비춰 주세요</string>
+    <string name="hint_hold_still">찾았어요! 잠시 그대로 있어 주세요</string>
+    <string name="hint_need_password">비밀번호도 프레임 안에 보이게 해 주세요</string>
+    <string name="hint_need_name">와이파이 이름도 프레임 안에 보이게 해 주세요</string>
+    <string name="hint_try_shutter">이름·비밀번호 표시를 못 찾았어요\n촬영 버튼을 눌러 직접 골라 주세요</string>
+    <string name="capture_nothing_found">글자를 찾지 못했어요. 조금 더 가까이 비춰 주세요</string>
+    <string name="capture_failed">사진을 찍지 못했어요. 다시 해 주세요</string>
     <string name="cd_shutter">찍어서 인식하기</string>
     <string name="cd_gallery">갤러리에서 사진 고르기</string>
     <string name="cd_torch_on">손전등 켜기</string>
     <string name="cd_torch_off">손전등 끄기</string>
     <string name="coming_soon">다음 단계에서 연결돼요</string>
-    <string name="recognized_text_title">프레임 안에서 읽은 글자</string>
-    <string name="recognized_text_empty">글자를 찾는 중…</string>
 
     <!-- 카메라 권한 -->
     <string name="permission_title">카메라를 켜야 스캔할 수 있어요</string>
     <string name="permission_body">와이파이 스티커나 안내문을 비추면 이름과 비밀번호를 읽어요.\n사진은 저장하거나 어디로도 보내지 않아요.</string>
     <string name="permission_allow">카메라 허용하기</string>
     <string name="permission_open_settings">설정에서 허용하기</string>
+
+    <!-- 결과 카드 -->
+    <string name="result_title_found">와이파이를 찾았어요</string>
+    <string name="result_title_pick">이름과 비밀번호를 골라 주세요</string>
+    <string name="result_subtitle_found">틀린 글자가 있으면 직접 고칠 수 있어요</string>
+    <string name="result_subtitle_pick">아래 인식된 글자를 탭해서 넣어 주세요</string>
+    <string name="field_ssid">와이파이 이름</string>
+    <string name="field_password">비밀번호</string>
+    <string name="cd_show_password">비밀번호 보기</string>
+    <string name="cd_hide_password">비밀번호 숨기기</string>
+    <string name="ssid_candidates">이름 후보</string>
+    <string name="tokens_title">인식된 글자 · 탭해서 넣기</string>
+    <string name="assign_ssid">이름으로 넣기</string>
+    <string name="assign_password">비밀번호로 넣기</string>
+    <string name="advanced">고급 설정</string>
+    <string name="security_title">보안 방식</string>
+    <string name="security_wpa2">WPA2 (기본)</string>
+    <string name="security_wpa3">WPA3</string>
+    <string name="security_open">비밀번호 없음</string>
+    <string name="open_network_note">비밀번호 없이 연결해요</string>
+    <string name="connect">연결하기</string>
+    <string name="rescan">다시 스캔</string>
+
+    <string name="error_ssid_too_long">이름이 너무 길어요 (최대 32바이트)</string>
+    <string name="error_password_too_short">비밀번호는 %1$d자 이상이에요 (지금 %2$d자)</string>
+    <string name="error_password_too_long">비밀번호는 63자까지예요</string>
+    <string name="error_password_not_ascii">영문·숫자·기호만 쓸 수 있어요</string>
+
+    <!-- 헷갈리는 글자 확인 -->
+    <string name="confusable_title">헷갈리기 쉬운 글자가 있어요</string>
+    <string name="confusable_reveal">눈 아이콘을 눌러 스티커와 같은지 확인해 주세요</string>
+    <string name="confusable_tap">주황색 글자를 탭하면 비슷한 다른 글자로 바뀌어요</string>
+    <string name="char_zero">숫자 영</string>
+    <string name="char_upper_o">대문자 오</string>
+    <string name="char_lower_o">소문자 오</string>
+    <string name="char_one">숫자 일</string>
+    <string name="char_lower_l">소문자 엘</string>
+    <string name="char_upper_i">대문자 아이</string>
 </resources>

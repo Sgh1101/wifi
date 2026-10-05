@@ -40,11 +40,13 @@ object ScanFrame {
 
 /**
  * 카메라 위에 겹치는 화면: 프레임 바깥은 어둡게, 파란 모서리 가이드, 안내 문구.
+ * [flash]가 1이면 프레임이 파랗게 반짝여요(인식 성공). 0이면 평소 모습.
  */
 @Composable
 fun ScanOverlay(
     hint: String,
     modifier: Modifier = Modifier,
+    flash: Float = 0f,
 ) {
     val frameColor = MaterialTheme.colorScheme.primary
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -54,10 +56,25 @@ fun ScanOverlay(
 
         Canvas(Modifier.fillMaxSize()) {
             drawScrim(frame, cornerRadius)
+            if (flash > 0f) {
+                drawRoundRect(
+                    color = frameColor.copy(alpha = 0.35f * flash),
+                    topLeft = frame.topLeft,
+                    size = frame.size,
+                    cornerRadius = CornerRadius(cornerRadius),
+                )
+                drawRoundRect(
+                    color = frameColor.copy(alpha = flash),
+                    topLeft = frame.topLeft,
+                    size = frame.size,
+                    cornerRadius = CornerRadius(cornerRadius),
+                    style = Stroke(width = 3.dp.toPx()),
+                )
+            }
             drawCorners(
                 rect = frame,
                 color = frameColor,
-                strokeWidth = 5.dp.toPx(),
+                strokeWidth = (5f + 3f * flash).dp.toPx(),
                 armLength = 36.dp.toPx(),
                 radius = cornerRadius,
             )
