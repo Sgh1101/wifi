@@ -1,20 +1,18 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
+// AGP 9부터 Kotlin이 내장돼서 org.jetbrains.kotlin.android 플러그인은 필요 없어요.
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "io.github.sgh1101.wifiscan"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.sgh1101.wifiscan"
         // 시스템 "네트워크 저장" 창(Settings.ACTION_WIFI_ADD_NETWORKS)이 안드로이드 11(API 30)부터라서 30 이상만 지원해요.
         minSdk = 30
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -54,12 +52,6 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
