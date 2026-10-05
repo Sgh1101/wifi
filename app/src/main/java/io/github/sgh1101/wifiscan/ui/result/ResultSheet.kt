@@ -65,6 +65,7 @@ import io.github.sgh1101.wifiscan.core.SsidIssue
 import io.github.sgh1101.wifiscan.core.WifiRules
 import io.github.sgh1101.wifiscan.ui.common.AppBottomSheet
 import io.github.sgh1101.wifiscan.ui.scan.ResultDraft
+import io.github.sgh1101.wifiscan.ui.scan.ResultSource
 import io.github.sgh1101.wifiscan.ui.theme.PasswordTextStyle
 
 /**
@@ -130,13 +131,25 @@ private fun SheetContent(
     var advancedOpen by remember(draft.id) { mutableStateOf(draft.security != SecurityType.WPA2) }
 
     Text(
-        text = stringResource(if (draft.complete) R.string.result_title_found else R.string.result_title_pick),
+        text = stringResource(
+            when {
+                draft.source == ResultSource.HISTORY -> R.string.result_title_history
+                draft.complete -> R.string.result_title_found
+                else -> R.string.result_title_pick
+            },
+        ),
         style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(Modifier.height(6.dp))
     Text(
-        text = stringResource(if (draft.complete) R.string.result_subtitle_found else R.string.result_subtitle_pick),
+        text = stringResource(
+            when {
+                draft.source == ResultSource.HISTORY -> R.string.result_subtitle_history
+                draft.complete -> R.string.result_subtitle_found
+                else -> R.string.result_subtitle_pick
+            },
+        ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

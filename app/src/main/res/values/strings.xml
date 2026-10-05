@@ -30,6 +30,8 @@
     <string name="result_title_pick">이름과 비밀번호를 골라 주세요</string>
     <string name="result_subtitle_found">틀린 글자가 있으면 직접 고칠 수 있어요</string>
     <string name="result_subtitle_pick">아래 인식된 글자를 탭해서 넣어 주세요</string>
+    <string name="result_title_history">최근 기록에서 불러왔어요</string>
+    <string name="result_subtitle_history">[연결하기]를 누르면 다시 저장돼요</string>
     <string name="field_ssid">와이파이 이름</string>
     <string name="field_password">비밀번호</string>
     <string name="cd_show_password">비밀번호 보기</string>
