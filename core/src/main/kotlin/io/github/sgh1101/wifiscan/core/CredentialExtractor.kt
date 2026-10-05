@@ -48,8 +48,23 @@ object CredentialExtractor {
             }
         }
 
-        // 값이 같은 줄에 없으면 오른쪽 칸 → 아랫줄 순서로 찾아요.
         val used = mutableSetOf<Int>()
+
+        // "ID / PW" 처럼 라벨만 있는 줄 바로 아래에 "cafe / 1234" 처럼 값이 같은 순서로 있는 경우
+        parsed.forEachIndexed { index, line ->
+            val lineFields = fields.filter { it.lineIndex == index }
+            if (lineFields.size < 2 || lineFields.any { it.value.isNotEmpty() }) return@forEachIndexed
+            val below = findLineBelow(index, parsed, used) ?: return@forEachIndexed
+            val parts = parsed[below].text.split(COLUMN_SPLIT).map { cleanValue(it) }.filter { it.isNotEmpty() }
+            if (parts.size != lineFields.size) return@forEachIndexed
+            lineFields.zip(parts).forEach { (field, part) ->
+                field.value = part
+                field.valueLine = below
+            }
+            used += below
+        }
+
+        // 값이 같은 줄에 없으면 오른쪽 칸 → 아랫줄 순서로 찾아요.
         for (field in fields) {
             if (field.value.isNotEmpty() || !field.isLastInLine) continue
             val valueIndex = findValueLine(field.lineIndex, parsed, used) ?: continue
@@ -71,12 +86,18 @@ object CredentialExtractor {
             }
         }
 
+        // 비밀번호 라벨이 없어도 "No password required" 같은 문구가 있으면 개방형 와이파이
+        val password = pickPassword(fields)
+            ?: if (parsed.any { NO_PASSWORD_PHRASE.containsMatchIn(it.text) }) "" else null
+
         return Extraction(
             ssids = pickSsids(fields),
-            password = pickPassword(fields),
+            password = password,
             tokens = collectTokens(parsed),
         )
     }
+
+    private val COLUMN_SPLIT = Regex("\\s*[/|]\\s*|\\s{2,}")
 
     private fun pickSsids(fields: List<Field>): List<SsidCandidate> {
         val named = fields.filter {
@@ -198,12 +219,19 @@ object CredentialExtractor {
         return value.trim()
     }
 
-    private val NO_PASSWORD = setOf(
-        "없음", "없어요", "없습니다", "없다", "무료", "NONE", "NO", "N/A", "NA", "FREE", "OPEN", "-", "X",
+    // 비밀번호 값이 이렇게 쓰여 있으면 비밀번호 없는(개방형) 와이파이예요.
+    private val NO_PASSWORD_VALUE = Regex(
+        "^(?:없(?:음|어요|습니다|다)?|필요\\s*없(?:음|어요|습니다|다)?|무료|NONE|NO|N/?A|FREE|OPEN|-|X|" +
+            "NOT\\s*REQUIRED|NO\\s*PASSWORD)[.!)\\s]*$",
     )
 
-    internal fun isNoPassword(value: String): Boolean =
-        value.uppercase().replace(" ", "").trimEnd('.', '!', ')') in NO_PASSWORD
+    // 라벨 없이 문장으로 쓴 경우: "No password required", "비밀번호 필요 없어요"
+    private val NO_PASSWORD_PHRASE = Regex(
+        "(?i)\\bno\\s+password\\b|\\bpassword\\s+(?:is\\s+)?not\\s+required\\b|" +
+            "(?:비밀번호|비번|암호)\\s*(?:[이가]\\s*)?(?:필요\\s*)?없",
+    )
+
+    internal fun isNoPassword(value: String): Boolean = NO_PASSWORD_VALUE.matches(value.uppercase().trim())
 
     private val BAND_IN_TEXT = Regex("(?<![0-9.])(2\\.4|2|5|6)\\s?G(?:HZ)?(?![A-Z0-9])")
 

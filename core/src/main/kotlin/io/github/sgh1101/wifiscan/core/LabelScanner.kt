@@ -61,6 +61,9 @@ internal object LabelScanner {
     )
     private val SEPARATOR = Regex("^\\s*([:：;=]|[-–—|>→])?\\s*")
 
+    // "무선랜 이름(SSID)", "비밀번호(Password)"처럼 괄호 안에 라벨을 한 번 더 쓴 부분
+    private val PAREN_AFTER_LABEL = Regex("^\\s*[(\\[（]([^)\\]）]{1,24})[)\\]）]")
+
     // 첫 라벨 앞에 와도 되는 것들: 공백, 글머리표, 괄호, 번호
     private val LEADING_JUNK = Regex("^[\\s•·∙‧*※▶▷►▸■□◆◇○●◎★☆✓✔#>\\-–—\\[(（【〔<「『0-9.)]*$")
 
@@ -84,12 +87,14 @@ internal object LabelScanner {
         // 대문자로만 바꾼 비교용 문자열 (글자 수가 그대로라 위치가 원문과 같아요)
         val key = buildString(text.length) { text.forEach { append(it.uppercaseChar()) } }
         val hits = mutableListOf<LabelHit>()
+        var consumedUntil = 0
 
         for (match in LABEL.findAll(key)) {
             val kind = if (match.groups[1] != null || match.groups[2] != null) LabelKind.PASSWORD else LabelKind.SSID
             val strong = match.groups[1] != null || match.groups[3] != null
             val start = match.range.first
             val end = match.range.last + 1
+            if (start < consumedUntil) continue
 
             if (kind == LabelKind.PASSWORD && key.precededBy(start, NOT_WIFI_PASSWORD)) continue
             if (kind == LabelKind.PASSWORD && !strong && key.precededBy(start, SECURITY_TYPE_CONTEXT)) continue
@@ -97,10 +102,20 @@ internal object LabelScanner {
 
             var position = end
             var band: WifiBand? = null
-            BAND_AFTER_LABEL.find(key.substring(position))?.let { bandMatch ->
-                band = WifiBand.parse(bandMatch.groupValues[1].ifEmpty { bandMatch.groupValues[2] })
-                position += bandMatch.value.length
+            fun readBand() {
+                BAND_AFTER_LABEL.find(key.substring(position))?.let { bandMatch ->
+                    band = WifiBand.parse(bandMatch.groupValues[1].ifEmpty { bandMatch.groupValues[2] })
+                    position += bandMatch.value.length
+                }
             }
+            readBand()
+            PAREN_AFTER_LABEL.find(key.substring(position))?.let { paren ->
+                if (LABEL.containsMatchIn(paren.groupValues[1])) {
+                    position += paren.value.length
+                    readBand()
+                }
+            }
+            consumedUntil = position
             val separator = SEPARATOR.find(key.substring(position))
             val separatorChar = separator?.groupValues?.get(1).orEmpty()
             val explicit = separatorChar.isNotEmpty() && separatorChar[0] in ":：;="

@@ -233,6 +233,33 @@ class CredentialExtractorTest {
     }
 
     @Test
+    fun `비밀번호 필요 없어요도 개방형`() {
+        val result = extract("WiFi: FreeZone", "비밀번호 필요 없어요")
+        assertEquals("", result.password)
+    }
+
+    @Test
+    fun `라벨 없이 No password required 문장만 있어도 개방형`() {
+        val result = extract("Free Wi-Fi", "Network: Starbucks", "No password required")
+        assertEquals(listOf("Starbucks"), result.names())
+        assertEquals("", result.password)
+    }
+
+    @Test
+    fun `괄호 안에 라벨을 한 번 더 쓴 경우`() {
+        val result = extract("무선랜 이름(SSID) : iptime", "무선랜 암호(Password) : abcd1234")
+        assertEquals(listOf("iptime"), result.names())
+        assertEquals("abcd1234", result.password)
+    }
+
+    @Test
+    fun `ID PW 머리줄 아래에 값이 같은 순서로`() {
+        val result = extract("ID / PW", "cafe_wifi / 12341234")
+        assertEquals(listOf("cafe_wifi"), result.names())
+        assertEquals("12341234", result.password)
+    }
+
+    @Test
     fun `라벨이 없으면 후보만 줘요`() {
         val result = extract("cafe_guest", "guest1234")
         assertTrue(result.ssids.isEmpty())
