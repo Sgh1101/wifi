@@ -2,6 +2,18 @@
 <resources>
     <string name="app_name">와이파이 스캔</string>
 
+    <!-- 홈 화면 -->
+    <string name="home_subtitle">스티커나 안내문을 비추면\n이름과 비밀번호를 읽어서\n바로 연결해요</string>
+    <string name="home_scan">스캔하기</string>
+    <string name="home_gallery">갤러리 사진으로 하기</string>
+    <string name="home_step_1">비추기</string>
+    <string name="home_step_1_desc">스티커를 프레임 안에</string>
+    <string name="home_step_2">연결하기</string>
+    <string name="home_step_2_desc">결과 카드에서 확인</string>
+    <string name="home_step_3">저장</string>
+    <string name="home_step_3_desc">시스템 창에서 [저장]</string>
+    <string name="cd_back">뒤로</string>
+
     <!-- 스캔 화면 -->
     <string name="hint_aim">와이파이 이름과 비밀번호가\n프레임 안에 보이게 비춰 주세요</string>
     <string name="hint_hold_still">찾았어요! 잠시 그대로 있어 주세요</string>

@@ -68,6 +68,9 @@ enum class ScanHint(@param:StringRes val text: Int) {
 
 enum class ResultSource { AUTO, MANUAL, GALLERY, HISTORY }
 
+/** 큰 화면: 홈 → 스캔(카메라). 저장이 끝나면 완료 화면이 위에 나와요. */
+enum class AppScreen { HOME, SCAN }
+
 /** 결과 카드에서 고치는 중인 값 */
 data class ResultDraft(
     val ssid: String,
@@ -149,6 +152,10 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 저장이 끝나면 완료 화면을 보여줘요. */
     var done by mutableStateOf<DoneState?>(null)
+        private set
+
+    /** 앱을 켜면 홈이 먼저 나와요. 카메라는 [스캔하기]를 눌러야 켜져요. */
+    var screen by mutableStateOf(AppScreen.HOME)
         private set
 
     // ---- 최근 기록 (기본 꺼짐) · QR ----
@@ -236,11 +243,45 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     /** 결과 카드를 닫고 다시 스캔해요. */
     fun dismissResult() {
         draft = null
+        resetScanState()
+    }
+
+    /** 스캔 중이던 상태(읽은 글자, 연속 확인, 안내 문구)를 처음으로 되돌려요. */
+    private fun resetScanState() {
         liveText = null
         gate.reset()
         textSeenSince = 0L
         hint = ScanHint.AIM
         analyzer.paused = false
+    }
+
+    // ---- 화면 이동 ----
+
+    /** 홈의 [스캔하기]: 카메라 화면으로 가요. */
+    fun openScan() {
+        resetScanState()
+        screen = AppScreen.SCAN
+    }
+
+    /** 스캔 화면에서 홈으로 돌아가요. (카메라는 화면을 벗어나면서 꺼져요) */
+    fun goHome() {
+        liveText = null
+        screen = AppScreen.HOME
+    }
+
+    /** 뒤로가기로 되돌아갈 곳이 있는지. 없으면 시스템이 앱을 닫아요. */
+    val canGoBack: Boolean
+        get() = qrTarget != null || draft != null || historyVisible || done != null || screen == AppScreen.SCAN
+
+    /** 뒤로가기: 위에 열려 있는 것부터 하나씩 닫고, 마지막에 홈으로 가요. */
+    fun onBack() {
+        when {
+            qrTarget != null -> closeQr()
+            draft != null -> dismissResult()
+            historyVisible -> hideHistory()
+            done != null -> backToHome()
+            screen == AppScreen.SCAN -> goHome()
+        }
     }
 
     // ---- 촬영 버튼: 자동 인식이 안 될 때 ----
@@ -372,10 +413,18 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 완료 화면의 [다시 스캔] */
+    /** 완료 화면의 [다시 스캔]: 카메라로 돌아가요. */
     fun rescan() {
         done = null
         dismissResult()
+        screen = AppScreen.SCAN
+    }
+
+    /** 완료 화면에서 뒤로가기: 홈으로 가요. */
+    private fun backToHome() {
+        done = null
+        dismissResult()
+        screen = AppScreen.HOME
     }
 
     // ---- 최근 기록 ----

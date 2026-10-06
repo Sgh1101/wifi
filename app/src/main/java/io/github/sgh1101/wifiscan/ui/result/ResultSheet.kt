@@ -1,5 +1,6 @@
 package io.github.sgh1101.wifiscan.ui.result
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -75,6 +76,7 @@ import io.github.sgh1101.wifiscan.ui.theme.PasswordTextStyle
 @Composable
 fun BoxScope.ResultSheet(
     draft: ResultDraft?,
+    @StringRes dismissLabel: Int,
     onDismiss: () -> Unit,
     onSsidChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -112,7 +114,7 @@ fun BoxScope.ResultSheet(
                     .fillMaxWidth()
                     .height(48.dp),
             ) {
-                Text(stringResource(R.string.rescan))
+                Text(stringResource(dismissLabel))
             }
         }
     }
