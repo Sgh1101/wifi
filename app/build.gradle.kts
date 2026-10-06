@@ -17,6 +17,25 @@ val uploadKeyPassword: String? = System.getenv("UPLOAD_KEY_PASSWORD")?.takeIf { 
 val hasUploadKey = uploadKeystorePath != null && uploadStorePassword != null &&
     uploadKeyAlias != null && uploadKeyPassword != null
 
+// 광고(Google AdMob) ID.
+// 구글이 개발용으로 공개한 테스트 ID예요. 진짜 AdMob ID가 없을 때, 그리고 디버그·시험용 빌드에서는 늘 이걸 써요.
+// (내 폰에서 진짜 광고를 누르면 AdMob 계정이 제재될 수 있어서, 플레이스토어용이 아닌 빌드에는 테스트 광고만 나오게 해요.)
+val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
+val admobTestBannerId = "ca-app-pub-3940256099942544/6300978111"
+val admobAppId: String? = System.getenv("ADMOB_APP_ID")?.trim()?.takeIf { it.isNotEmpty() }
+val admobBannerId: String? = System.getenv("ADMOB_BANNER_UNIT_ID")?.trim()?.takeIf { it.isNotEmpty() }
+// 진짜 광고 ID는 "업로드 키로 서명하는 플레이스토어용 빌드"에서, 두 값이 모두 있을 때만 써요.
+val useRealAds = hasUploadKey && admobAppId != null && admobBannerId != null
+if (useRealAds) {
+    // 형식이 틀리면 광고 SDK가 앱을 켜자마자 종료시키니까, 빌드 단계에서 미리 막아요.
+    check(Regex("""ca-app-pub-\d{16}~\d{10}""").matches(admobAppId!!)) {
+        "ADMOB_APP_ID 형식이 맞지 않아요 (예: ca-app-pub-1234567890123456~1234567890)"
+    }
+    check(Regex("""ca-app-pub-\d{16}/\d{10}""").matches(admobBannerId!!)) {
+        "ADMOB_BANNER_UNIT_ID 형식이 맞지 않아요 (예: ca-app-pub-1234567890123456/1234567890)"
+    }
+}
+
 android {
     namespace = "io.github.sgh1101.wifiscan"
     compileSdk = 37
@@ -28,6 +47,15 @@ android {
         targetSdk = 37
         versionCode = ciBuildNumber ?: 1
         versionName = if (ciBuildNumber != null) "1.0.$ciBuildNumber" else "1.0.0-local"
+
+        // AndroidManifest.xml의 AdMob 앱 ID 자리, 그리고 코드에서 쓰는 배너 광고 단위 ID
+        manifestPlaceholders["admobAppId"] = if (useRealAds) admobAppId!! else admobTestAppId
+        buildConfigField(
+            "String",
+            "ADMOB_BANNER_UNIT_ID",
+            "\"${if (useRealAds) admobBannerId!! else admobTestBannerId}\"",
+        )
+        buildConfigField("boolean", "ADS_USE_TEST_IDS", (!useRealAds).toString())
     }
 
     signingConfigs {
@@ -75,6 +103,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -106,4 +135,6 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     implementation(libs.mlkit.text.recognition.korean)
+
+    implementation(libs.play.services.ads)
 }

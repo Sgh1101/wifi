@@ -27,8 +27,11 @@
     <string name="settings_vibrate">인식되면 진동</string>
     <string name="settings_vibrate_desc">이름과 비밀번호를 찾으면 짧게 진동해요</string>
     <string name="settings_version">버전</string>
-    <string name="settings_privacy">인터넷 권한이 없어요</string>
-    <string name="settings_privacy_desc">비밀번호가 폰 밖으로 나갈 길이 없어요. 글자 인식도 폰 안에서만 해요.</string>
+    <string name="settings_privacy">비밀번호는 폰 안에만 있어요</string>
+    <string name="settings_privacy_desc">와이파이 이름과 비밀번호는 밖으로 보내지 않아요. 글자 인식도 폰 안에서만 해요.</string>
+    <string name="settings_ads">광고</string>
+    <string name="settings_ads_desc">기록·설정 화면 맨 아래에만 작은 광고(Google AdMob)가 나와요. 스캔·결과·완료·QR 화면에는 광고가 없어요.</string>
+    <string name="ad_label">광고</string>
 
     <!-- 스캔 화면 -->
     <string name="hint_aim">와이파이 이름과 비밀번호가\n프레임 안에 보이게 비춰 주세요</string>

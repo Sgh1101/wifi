@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.core.SavedNetwork
 import io.github.sgh1101.wifiscan.core.SecurityType
+import io.github.sgh1101.wifiscan.ui.ads.AdBanner
 import io.github.sgh1101.wifiscan.ui.home.WelcomeContent
 
 /**
@@ -46,6 +47,7 @@ fun HistoryTab(
     historyEnabled: Boolean,
     history: List<SavedNetwork>,
     busy: Boolean,
+    showAds: Boolean,
     onScan: () -> Unit,
     onGallery: () -> Unit,
     onOpen: (SavedNetwork) -> Unit,
@@ -57,6 +59,7 @@ fun HistoryTab(
         WelcomeContent(
             historyEnabled = historyEnabled,
             busy = busy,
+            showAds = showAds,
             onScan = onScan,
             onGallery = onGallery,
             modifier = modifier,
@@ -94,6 +97,12 @@ fun HistoryTab(
                     onShowQr = { onShowQr(entry) },
                     onDelete = { onDelete(entry) },
                 )
+            }
+            // 광고는 목록 맨 끝에만 둬요. 지우기·QR 버튼과 떨어져 있어서 잘못 누를 일이 없어요.
+            if (showAds) {
+                item(key = "ad") {
+                    AdBanner(Modifier.padding(top = 24.dp, bottom = 8.dp))
+                }
             }
         }
     }

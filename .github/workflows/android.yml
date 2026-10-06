@@ -30,6 +30,11 @@ jobs:
         - wifi-scan-release.apk: 코드 줄이기(R8)까지 켠 시험용 빌드예요. 플레이스토어에 올릴 모양과 같아요
       AAB_NOTES: |
         플레이스토어(Play Console)에 올리는 파일이에요. 폰에 직접 설치하는 파일이 아니에요. 업로드 키로 서명돼 있어요.
+        광고: ${{ (vars.ADMOB_APP_ID != '' && vars.ADMOB_BANNER_UNIT_ID != '') && '진짜 AdMob ID로 만들었어요' || '테스트 광고 ID로 만들었어요 (수익이 없어요. 스토어에 내기 전에 저장소 변수 ADMOB_APP_ID, ADMOB_BANNER_UNIT_ID를 넣어요)' }}
+      # AdMob ID는 비밀이 아니라서 Secrets가 아니라 저장소 변수(Variables)에 넣어요. (store/README.md 참고)
+      # 업로드 키로 서명하는 플레이스토어용 빌드에서만 진짜 ID를 쓰고, 디버그·시험 APK는 늘 구글 테스트 ID를 써요.
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+      ADMOB_BANNER_UNIT_ID: ${{ vars.ADMOB_BANNER_UNIT_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +48,7 @@ jobs:
       - name: 인식 로직 테스트 + 디버그 APK 빌드
         run: ./gradlew :core:test assembleDebug --stacktrace
 
-      - name: 디버그 APK 점검 (인터넷 권한 없음 · 16KB)
+      - name: 디버그 APK 점검 (권한 · 16KB)
         run: bash .github/scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: APK 이름 정리
@@ -68,7 +73,7 @@ jobs:
       - name: 릴리스(R8) 시험 APK 빌드
         run: ./gradlew :app:assembleRelease -PreleaseTestSigning --stacktrace
 
-      - name: 릴리스 APK 점검 (인터넷 권한 없음 · 16KB)
+      - name: 릴리스 APK 점검 (권한 · 16KB)
         run: |
           bash .github/scripts/check-apk.sh app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk wifi-scan-release.apk
@@ -89,6 +94,9 @@ jobs:
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
+          if [ -z "${ADMOB_APP_ID:-}" ] || [ -z "${ADMOB_BANNER_UNIT_ID:-}" ]; then
+            echo "::warning::AdMob ID가 없어서 테스트 광고 ID로 AAB를 만들어요. 스토어에 내기 전에 저장소 변수 ADMOB_APP_ID, ADMOB_BANNER_UNIT_ID를 넣어요."
+          fi
           echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/upload.jks"
           UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" ./gradlew :app:bundleRelease --stacktrace
           rm -f "$RUNNER_TEMP/upload.jks"

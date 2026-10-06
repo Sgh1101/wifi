@@ -85,6 +85,10 @@ fun WifiScanApp(vm: ScanViewModel = viewModel()) {
         }
     }
 
+    // 광고는 기록·설정 탭에만 나와요. 비밀번호가 보이는 결과 카드나 QR이 열려 있는 동안에는 숨겨요.
+    // (스캔 화면과 완료 화면에는 아예 광고 코드가 없어요)
+    val adsAllowed = vm.draft == null && vm.qrTarget == null
+
     val done = vm.done
     Box(Modifier.fillMaxSize()) {
         if (done != null) {
@@ -113,6 +117,7 @@ fun WifiScanApp(vm: ScanViewModel = viewModel()) {
                                 historyEnabled = vm.historyEnabled,
                                 history = vm.history,
                                 busy = vm.processing,
+                                showAds = adsAllowed,
                                 onScan = { vm.selectTab(AppTab.SCAN) },
                                 onGallery = openGallery,
                                 onOpen = vm::openHistoryEntry,
@@ -128,6 +133,7 @@ fun WifiScanApp(vm: ScanViewModel = viewModel()) {
                                 onHistoryChange = vm::changeHistoryEnabled,
                                 vibrateEnabled = vm.vibrateEnabled,
                                 onVibrateChange = vm::changeVibrate,
+                                showAds = adsAllowed,
                             )
                         }
                     }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sgh1101.wifiscan.R
+import io.github.sgh1101.wifiscan.ui.ads.AdBanner
 import io.github.sgh1101.wifiscan.ui.scan.drawCorners
 import io.github.sgh1101.wifiscan.ui.theme.Blue
 
@@ -50,11 +51,13 @@ import io.github.sgh1101.wifiscan.ui.theme.Blue
  *
  * @param historyEnabled 최근 기록을 켰는지 (켰다면 "여기에 기록돼요" 안내를 보여줘요)
  * @param busy 갤러리 사진을 읽는 중
+ * @param showAds 작은 광고를 안내 글 아래에 보여줄지 (버튼과는 떨어져 있어요)
  */
 @Composable
 fun WelcomeContent(
     historyEnabled: Boolean,
     busy: Boolean,
+    showAds: Boolean,
     onScan: () -> Unit,
     onGallery: () -> Unit,
     modifier: Modifier = Modifier,
@@ -103,6 +106,10 @@ fun WelcomeContent(
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+            }
+            if (showAds) {
+                Spacer(Modifier.height(32.dp))
+                AdBanner()
             }
         }
 
