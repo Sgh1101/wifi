@@ -75,4 +75,11 @@ Play Console → 앱 → **앱 콘텐츠** 메뉴의 항목별 답이에요. (�
 ## 기기 요구사항
 
 - 안드로이드 11(API 30) 이상 · targetSdk 37 (신규 앱 요구 수준 36 이상을 충족해요)
-- 카메라는 필수가 아니에요(`android.hardware.camera.any` required=false). 카메라가 없으면 갤러리 사진으로 쓸 수 있어요.
+- 빌드된 앱(CI의 "합쳐진 매니페스트" 로그)에서 플레이스토어가 **필수 기능**으로 보는 것은 아래 셋이에요.
+  - 후면 카메라 (`CAMERA` 권한이 있으면 자동으로 필수가 돼요. 매니페스트의 `camera.any` required=false가 있어도 마찬가지예요)
+  - 와이파이 (`ACCESS_WIFI_STATE` 권한)
+  - 세로 화면 (`screenOrientation=portrait`)
+- 그래서 후면 카메라가 없는 기기(대부분의 크롬북, 일부 태블릿)에는 스토어에서 설치 버튼이 안 나와요.
+  스티커를 비추는 앱이라 이대로 두는 걸 추천해요. 카메라 없는 기기까지 넓히려면 매니페스트에
+  `<uses-feature android:name="android.hardware.camera" android:required="false" />`를 넣으면 돼요.
+  (Play Console의 "기기 카탈로그"에서 지원/제외되는 기기를 미리 볼 수 있어요.)
