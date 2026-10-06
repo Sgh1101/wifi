@@ -20,8 +20,13 @@ if grep -q "android.permission.INTERNET" permissions.txt; then
   exit 1
 fi
 
-echo "::group::기기 요구사항 (uses-feature)"
-"$aapt2" dump badging "$apk" | grep -E "^(package:|sdkVersion|targetSdkVersion|uses-feature|uses-implied-feature)" || true
+# 기기 요구사항(필수 기능)은 플레이스토어가 "이 앱을 설치할 수 있는 기기"를 거를 때 써요.
+echo "::group::앱 정보와 기기 요구사항 (aapt2 badging)"
+"$aapt2" dump badging "$apk" | head -n 60 || true
+echo "::endgroup::"
+
+echo "::group::합쳐진 매니페스트"
+"$aapt2" dump xmltree "$apk" --file AndroidManifest.xml | head -n 300 || true
 echo "::endgroup::"
 
 # 안드로이드 15+는 메모리 페이지가 16KB인 폰이 있어서, 네이티브 라이브러리(.so)가 거기에 맞아야 해요.
