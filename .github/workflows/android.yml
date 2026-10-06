@@ -7,13 +7,24 @@ on:
   workflow_dispatch:
 
 permissions:
-  # 최신 APK를 apk-latest 릴리스에 올리려고 쓰기 권한이 필요해요.
+  # 최신 APK·AAB를 릴리스에 올리려고 쓰기 권한이 필요해요.
   contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      # 플레이스토어 업로드 키를 GitHub Secrets에 넣어 뒀는지. (true/false만 알 수 있고 값은 보이지 않아요. store/README.md 참고)
+      HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+      # 릴리스에 올리는 건 기본 브랜치에 push했을 때만이에요.
+      IS_RELEASE_BRANCH: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+      # 릴리스 설명에 덧붙일 글 (커밋·빌드 번호 줄은 publish-release.sh가 앞에 붙여요)
+      APK_NOTES: |
+        - wifi-scan.apk: 평소에 쓰는 디버그 빌드
+        - wifi-scan-release.apk: 코드 줄이기(R8)까지 켠 시험용 빌드예요. 플레이스토어에 올릴 모양과 같아요
+      AAB_NOTES: |
+        플레이스토어(Play Console)에 올리는 파일이에요. 폰에 직접 설치하는 파일이 아니에요. 업로드 키로 서명돼 있어요.
     steps:
       - uses: actions/checkout@v4
 
@@ -27,40 +38,77 @@ jobs:
       - name: 인식 로직 테스트 + 디버그 APK 빌드
         run: ./gradlew :core:test assembleDebug --stacktrace
 
-      - name: 인터넷 권한이 없는지 APK 검사
-        run: |
-          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)
-          "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
-          if grep -q "android.permission.INTERNET" permissions.txt; then
-            echo "::error::APK에 INTERNET 권한이 들어 있어요"
-            exit 1
-          fi
+      - name: 디버그 APK 점검 (인터넷 권한 없음 · 16KB)
+        run: bash .github/scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: APK 이름 정리
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/wifi-scan-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk wifi-scan.apk
 
       # 기본 브랜치의 최신 APK를 'apk-latest' 릴리스에 올려요.
       # (Actions 아티팩트 저장 용량과는 따로라서 한도에 안 걸려요. 압축 없이 바로 받아져요.)
       # 폰 브라우저에서 GitHub에 로그인한 채로 열면 돼요:
       #   https://github.com/<저장소>/releases/download/apk-latest/wifi-scan.apk
       - name: 최신 APK를 apk-latest 릴리스에 올리기
-        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        if: env.IS_RELEASE_BRANCH == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish-release.sh apk-latest "최신 APK" "$APK_NOTES" wifi-scan.apk
+
+      # ---- 플레이스토어에 올릴 모양(release) 확인 ----
+      # 코드 줄이기(R8)와 리소스 줄이기까지 켠 빌드예요. 디버그 키로 서명해서 폰에 설치해 시험해 볼 수 있어요.
+      # (플레이스토어에 올리는 파일이 아니에요. 줄이기 때문에 생기는 문제를 미리 잡으려는 거예요.)
+      - name: 릴리스(R8) 시험 APK 빌드
+        run: ./gradlew :app:assembleRelease -PreleaseTestSigning --stacktrace
+
+      - name: 릴리스 APK 점검 (인터넷 권한 없음 · 16KB)
         run: |
-          cp dist/*.apk wifi-scan.apk
-          notes="커밋 ${GITHUB_SHA::7} · 빌드 #${GITHUB_RUN_NUMBER}"
-          # 태그를 이번 커밋으로 옮겨요. (예전에 APK를 담아 둔 태그가 있었다면 여기서 정리돼요)
-          git tag -f apk-latest "$GITHUB_SHA"
-          git push -f origin refs/tags/apk-latest
-          if gh release view apk-latest >/dev/null 2>&1; then
-            gh release upload apk-latest wifi-scan.apk --clobber
-            gh release edit apk-latest --notes "$notes"
-          else
-            gh release create apk-latest wifi-scan.apk --title "최신 APK" --notes "$notes" --verify-tag --prerelease
-          fi
+          bash .github/scripts/check-apk.sh app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk wifi-scan-release.apk
+
+      - name: 릴리스 시험 APK를 apk-latest 릴리스에 올리기
+        if: env.IS_RELEASE_BRANCH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish-release.sh apk-latest "최신 APK" "$APK_NOTES" wifi-scan-release.apk
+
+      # ---- 플레이스토어용 AAB ----
+      # 업로드 키를 Secrets에 넣어 두면, 그 키로 서명한 AAB를 만들어서 'play-latest' 릴리스에 올려요.
+      - name: 업로드 키로 서명한 AAB 만들기
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/upload.jks"
+          UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" ./gradlew :app:bundleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/upload.jks"
+          bash .github/scripts/verify-aab.sh app/build/outputs/bundle/release/app-release.aab
+          cp app/build/outputs/bundle/release/app-release.aab wifi-scan-release.aab
+
+      - name: 플레이스토어용 AAB를 play-latest 릴리스에 올리기
+        if: env.HAS_UPLOAD_KEY == 'true' && env.IS_RELEASE_BRANCH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish-release.sh play-latest "플레이스토어용 AAB" "$AAB_NOTES" wifi-scan-release.aab
+
+      # 업로드 키를 아직 안 넣었어도 AAB 만들기와 서명 설정이 제대로 되는지 임시 키로 미리 확인해요.
+      # 이 임시 키는 이 빌드 안에서만 쓰고 버려요. 이렇게 만든 AAB는 어디에도 올리지 않아요.
+      - name: 서명 설정 점검 (임시 키로 AAB 만들기)
+        if: env.HAS_UPLOAD_KEY != 'true'
+        run: |
+          pass="$(openssl rand -hex 12)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/self-test.jks" -storetype PKCS12 \
+            -storepass "$pass" -keypass "$pass" -alias self-test \
+            -keyalg RSA -keysize 2048 -validity 30 -dname "CN=wifi-ci-self-test"
+          UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/self-test.jks" UPLOAD_KEYSTORE_PASSWORD="$pass" \
+          UPLOAD_KEY_ALIAS=self-test UPLOAD_KEY_PASSWORD="$pass" \
+            ./gradlew :app:bundleRelease --stacktrace
+          bash .github/scripts/verify-aab.sh app/build/outputs/bundle/release/app-release.aab "CN=wifi-ci-self-test"
 
       # 다른 브랜치·PR에서 받아 볼 수 있게 아티팩트로도 올려요. 저장 용량이 가득 차 있어도 빌드를 실패로 만들지 않아요.
       - uses: actions/upload-artifact@v4

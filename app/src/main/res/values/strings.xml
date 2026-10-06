@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">와이파이 스캔</string>
+    <string name="app_name">와이파이 비추기</string>
 
     <!-- 아래 탭 -->
     <string name="tab_history">기록</string>

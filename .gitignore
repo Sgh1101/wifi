@@ -12,6 +12,13 @@ captures/
 *.iml
 local.properties
 
+# 플레이스토어 업로드 키는 절대 저장소에 올리지 않아요. (app/debug.keystore는 시험용이라 예외)
+*.jks
+*.p12
+*.pfx
+upload*.keystore
+keystore.properties
+
 # 기타
 .DS_Store
 *.apk

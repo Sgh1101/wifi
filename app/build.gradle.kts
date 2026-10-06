@@ -5,8 +5,17 @@ plugins {
 }
 
 // GitHub Actions에서 빌드하면 빌드 번호가 버전에 들어가요. (설정 탭의 버전으로 최신 빌드인지 확인할 수 있어요)
-// 직접 빌드하면 번호 대신 local이 붙어요.
+// 직접 빌드하면 번호 대신 local이 붙어요. 플레이스토어는 올릴 때마다 versionCode가 커져야 해서 빌드 번호를 그대로 써요.
 val ciBuildNumber: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+
+// 플레이스토어에 올릴 때 쓰는 "업로드 키"는 환경변수로만 받아요. (키 파일과 비밀번호는 저장소에 두지 않아요. store/README.md 참고)
+// 네 값이 모두 있을 때만 release 빌드를 이 키로 서명해요.
+val uploadKeystorePath: String? = System.getenv("UPLOAD_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+val uploadStorePassword: String? = System.getenv("UPLOAD_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val uploadKeyAlias: String? = System.getenv("UPLOAD_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val uploadKeyPassword: String? = System.getenv("UPLOAD_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val hasUploadKey = uploadKeystorePath != null && uploadStorePassword != null &&
+    uploadKeyAlias != null && uploadKeyPassword != null
 
 android {
     namespace = "io.github.sgh1101.wifiscan"
@@ -18,17 +27,26 @@ android {
         minSdk = 30
         targetSdk = 37
         versionCode = ciBuildNumber ?: 1
-        versionName = if (ciBuildNumber != null) "0.2.$ciBuildNumber" else "0.2.0-local"
+        versionName = if (ciBuildNumber != null) "1.0.$ciBuildNumber" else "1.0.0-local"
     }
 
     signingConfigs {
         // CI와 내 PC 어디서 빌드해도 같은 서명이 되도록 저장소에 디버그 키를 같이 둬요.
-        // (그래야 새 APK를 지우지 않고 덮어 설치할 수 있어요. 배포용 키가 아니에요.)
+        // (그래야 새 APK를 지우지 않고 덮어 설치할 수 있어요. 시험용 키라서 플레이스토어에는 절대 쓰지 않아요.)
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        // 플레이스토어 업로드용 키. 환경변수가 다 있을 때만 만들어져요.
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = file(uploadKeystorePath!!)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
         }
     }
 
@@ -40,6 +58,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfig = when {
+                hasUploadKey -> signingConfigs.getByName("upload")
+                // 서명이 없는 APK는 폰에 설치할 수 없어요. -PreleaseTestSigning을 주면 줄이기(R8)가 잘 됐는지
+                // 폰에서 시험해 볼 수 있게 디버그 키로 서명해요. 이렇게 만든 파일은 플레이스토어에 올릴 수 없어요.
+                project.hasProperty("releaseTestSigning") -> signingConfigs.getByName("debug")
+                else -> null
+            }
         }
     }
 

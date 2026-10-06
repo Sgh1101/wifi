@@ -1,4 +1,4 @@
-# 와이파이 스캔
+# 와이파이 비추기
 
 와이파이 스티커나 안내문을 카메라로 비추면 **이름(SSID)과 비밀번호를 읽어서 바로 저장·연결**해 주는 안드로이드 앱이에요.
 
@@ -64,12 +64,23 @@ https://github.com/Sgh1101/wifi/releases/download/apk-latest/wifi-scan.apk
 
 모든 빌드가 같은 디버그 키로 서명돼서, 새 버전을 지우지 않고 덮어 설치할 수 있어요.
 
+코드 줄이기(R8)까지 켠 **시험용 빌드**도 같이 올라와요. 플레이스토어에 올릴 파일과 같은 방식으로 만든 거라, 출시 전에 이걸로도 한 번씩 써 보면 좋아요.
+(같은 디버그 키로 서명돼서 위 파일과 서로 덮어 설치할 수 있어요.)
+
+https://github.com/Sgh1101/wifi/releases/download/apk-latest/wifi-scan-release.apk
+
 > 안드로이드 11 이상에서 동작해요 (시스템 "네트워크 저장" 창이 11부터 있어요). 최신 안드로이드 17(API 37) 기준으로 만들었어요.
+
+## 플레이스토어에 올리기
+
+순서는 [`store/README.md`](store/README.md)에 있어요. 스토어 소개 글, 개인정보처리방침, 데이터 보안 답변, 아이콘·대표 이미지도 `store/`에 같이 있어요.
+업로드 키(GitHub Secrets 4개)를 넣어 두면 CI가 서명한 AAB를 [`play-latest` 릴리스](https://github.com/Sgh1101/wifi/releases/tag/play-latest)에 올려 줘요.
 
 ## 직접 빌드하기
 
 - Android Studio에서 이 폴더를 열고 실행하거나
 - 터미널에서 `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
+- 플레이스토어용은 `./gradlew bundleRelease` (서명 키 환경변수는 `store/README.md` 참고)
 
 JDK 17 이상이 필요해요. (Gradle 9.8 · AGP 9.4 · Kotlin 2.4)
 
