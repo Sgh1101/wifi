@@ -10,6 +10,11 @@ permissions:
   # 최신 APK·AAB를 릴리스에 올리려고 쓰기 권한이 필요해요.
   contents: write
 
+# 같은 브랜치에 연달아 올리면 앞의 빌드는 멈춰요. (릴리스 태그를 서로 덮어쓰는 일도 막아요)
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
