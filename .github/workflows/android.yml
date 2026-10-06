@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  # apk-latest 태그에 최신 APK를 올리려고 쓰기 권한이 필요해요.
+  # 최신 APK를 apk-latest 릴리스에 올리려고 쓰기 권한이 필요해요.
   contents: write
 
 jobs:
@@ -41,34 +41,42 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/wifi-scan-${GITHUB_SHA::7}.apk"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wifi-scan-debug-apk
-          path: dist/*.apk
-          if-no-files-found: error
-
-      # 기본 브랜치의 최신 APK를 apk-latest 태그(코드와 분리된 커밋)에 올려요.
-      # 폰 브라우저에서 https://github.com/<저장소>/raw/apk-latest/wifi-scan.apk 로 바로 받을 수 있어요.
-      - name: 최신 APK를 apk-latest 태그에 올리기
+      # 기본 브랜치의 최신 APK를 'apk-latest' 릴리스에 올려요.
+      # (Actions 아티팩트 저장 용량과는 따로라서 한도에 안 걸려요. 압축 없이 바로 받아져요.)
+      # 폰 브라우저에서 GitHub에 로그인한 채로 열면 돼요:
+      #   https://github.com/<저장소>/releases/download/apk-latest/wifi-scan.apk
+      - name: 최신 APK를 apk-latest 릴리스에 올리기
         if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          work="$RUNNER_TEMP/apk-latest"
-          mkdir -p "$work"
-          cp dist/*.apk "$work/wifi-scan.apk"
-          cd "$work"
-          printf '# 최신 디버그 APK\n\n커밋 %s 에서 빌드했어요. wifi-scan.apk 를 받아서 설치하세요.\n' "${GITHUB_SHA::7}" > README.md
-          git init -q
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "APK ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/tags/apk-latest
+          cp dist/*.apk wifi-scan.apk
+          notes="커밋 ${GITHUB_SHA::7} · 빌드 #${GITHUB_RUN_NUMBER}"
+          # 태그를 이번 커밋으로 옮겨요. (예전에 APK를 담아 둔 태그가 있었다면 여기서 정리돼요)
+          git tag -f apk-latest "$GITHUB_SHA"
+          git push -f origin refs/tags/apk-latest
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest wifi-scan.apk --clobber
+            gh release edit apk-latest --notes "$notes"
+          else
+            gh release create apk-latest wifi-scan.apk --title "최신 APK" --notes "$notes" --verify-tag --prerelease
+          fi
+
+      # 다른 브랜치·PR에서 받아 볼 수 있게 아티팩트로도 올려요. 저장 용량이 가득 차 있어도 빌드를 실패로 만들지 않아요.
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: wifi-scan-debug-apk
+          path: dist/*.apk
+          retention-days: 3
+          if-no-files-found: error
 
       - name: 테스트 결과 올리기 (실패 시)
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
           path: '**/build/reports/tests/'
+          retention-days: 3
           if-no-files-found: ignore

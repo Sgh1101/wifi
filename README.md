@@ -58,11 +58,9 @@ QR → 결과 카드 → 완료 화면 → 다른 탭 → 기록 탭 순서로 �
 
 **가장 쉬운 방법:** 폰 브라우저에서 GitHub에 로그인한 채로 아래 주소를 열면 최신 APK가 바로 받아져요.
 
-https://github.com/Sgh1101/wifi/raw/apk-latest/wifi-scan.apk
+https://github.com/Sgh1101/wifi/releases/download/apk-latest/wifi-scan.apk
 
-(기본 브랜치에 새 커밋이 올라갈 때마다 CI가 이 파일을 최신으로 바꿔요. 처음 설치할 때는 "출처를 알 수 없는 앱 설치"를 허용해 주세요.)
-
-특정 커밋의 APK가 필요하면: **Actions** 탭 → 그 커밋의 빌드 → **Artifacts**의 `wifi-scan-debug-apk` (압축 파일)
+(기본 브랜치에 새 커밋이 올라갈 때마다 CI가 이 파일을 최신으로 바꿔요. 어떤 빌드인지는 [릴리스 페이지](https://github.com/Sgh1101/wifi/releases/tag/apk-latest)와 앱의 설정 탭 "버전"에서 볼 수 있어요. 처음 설치할 때는 "출처를 알 수 없는 앱 설치"를 허용해 주세요.)
 
 모든 빌드가 같은 디버그 키로 서명돼서, 새 버전을 지우지 않고 덮어 설치할 수 있어요.
 
