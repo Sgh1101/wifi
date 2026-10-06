@@ -50,7 +50,8 @@ Play는 **Play 앱 서명**을 써요. 사용자에게 가는 앱은 Google이 �
 keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-- 키스토어 비밀번호와 키 비밀번호를 물어봐요. 같게 해도 돼요. 이름·조직 같은 건 아무거나 써도 돼요.
+- 키스토어 비밀번호를 정하고, 이름·조직 같은 건 아무거나 써요. 마지막에 "키 비밀번호"를 물으면 **그냥 엔터**를 눌러서 키스토어 비밀번호와 같게 해요.
+  (요즘 keytool은 두 비밀번호가 같아야 해요. 다르게 입력해도 무시돼요.)
 - 만들어진 `upload-keystore.jks`와 비밀번호는 **비밀번호 관리자 같은 안전한 곳에 따로 백업**해요.
 - 이 파일을 GitHub 저장소에 올리지 마세요. (`.gitignore`가 `*.jks`를 막아 두긴 했어요.)
 - `keytool`이 없으면 Android Studio를 설치하면 같이 있어요 (`<설치 폴더>/jbr/bin/keytool`).
@@ -73,7 +74,7 @@ keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -
 | `UPLOAD_KEYSTORE_BASE64` | 위에서 나온 아주 긴 글자 전체 |
 | `UPLOAD_KEYSTORE_PASSWORD` | 키스토어 비밀번호 |
 | `UPLOAD_KEY_ALIAS` | `upload` (위 명령의 `-alias` 값) |
-| `UPLOAD_KEY_PASSWORD` | 키 비밀번호 |
+| `UPLOAD_KEY_PASSWORD` | 키 비밀번호 (엔터로 넘겼다면 키스토어 비밀번호와 같은 값) |
 
 그 뒤 커밋을 하나 올리면 CI가 서명한 AAB를 만들어요. CI 로그의 "AAB 서명 확인"에 서명한 키의 **SHA256 지문**이 나와요.
 
