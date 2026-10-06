@@ -16,12 +16,13 @@ echo "::group::권한"
 "$aapt2" dump permissions "$apk" | tee permissions.txt
 echo "::endgroup::"
 
-# 이 앱이 가져도 되는 권한이에요. (인터넷은 광고용이에요. 광고 SDK가 광고 ID · 네트워크 상태 · 광고 서비스 권한도 같이 가져와요)
+# 이 앱이 가져도 되는 권한이에요. (인터넷은 광고용이에요. 광고 SDK가 광고 ID · 네트워크 상태 · 광고 서비스 · 절전 해제 · 포그라운드 서비스 권한도 같이 가져와요)
 # - 여기에 없는 권한이 새로 생기면 경고만 하고,
 # - 아래 "금지" 권한이 생기면 빌드를 멈춰요. (와이파이 이름·비밀번호를 다루는 앱이라 위치·저장소·연락처 같은 건 절대 안 돼요)
 allowed=" android.permission.CAMERA android.permission.VIBRATE android.permission.ACCESS_WIFI_STATE
  android.permission.ACCESS_NETWORK_STATE android.permission.INTERNET com.google.android.gms.permission.AD_ID
- android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION android.permission.ACCESS_ADSERVICES_TOPICS "
+ android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION android.permission.ACCESS_ADSERVICES_TOPICS
+ android.permission.WAKE_LOCK android.permission.FOREGROUND_SERVICE "
 forbidden=" ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE
  MANAGE_EXTERNAL_STORAGE READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_VISUAL_USER_SELECTED READ_CONTACTS
  WRITE_CONTACTS GET_ACCOUNTS READ_PHONE_STATE READ_PHONE_NUMBERS READ_SMS SEND_SMS RECEIVE_SMS RECORD_AUDIO READ_CALL_LOG
