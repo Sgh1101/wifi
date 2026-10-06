@@ -11,26 +11,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.TorchState
+import androidx.camera.core.ZoomState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,13 +34,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -67,8 +55,8 @@ private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 /**
- * 카메라 스캔 화면. 홈에서 [스캔하기]를 눌러야 들어오고, 벗어나면 카메라가 꺼져요.
- * 결과 카드·최근 기록·저장 창은 위(WifiScanApp)에서 덮어서 보여줘요.
+ * 스캔 탭: 카메라 화면. 탭에 들어올 때 켜지고, 다른 탭으로 가면 꺼져요.
+ * 결과 카드·저장 창은 위(WifiScanApp)에서 덮어서 보여줘요.
  */
 @Composable
 fun ScanScreen(vm: ScanViewModel, onGallery: () -> Unit) {
@@ -83,7 +71,7 @@ fun ScanScreen(vm: ScanViewModel, onGallery: () -> Unit) {
         askedOnce = true
     }
 
-    // 홈에서 [스캔하기]를 눌러 이 화면에 들어오면 그때 카메라 권한을 물어봐요.
+    // 스캔 탭에 들어오면 그때 카메라 권한을 물어봐요.
     LaunchedEffect(Unit) {
         if (!hasPermission && !askedOnce) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
@@ -92,13 +80,13 @@ fun ScanScreen(vm: ScanViewModel, onGallery: () -> Unit) {
         hasPermission = context.hasCameraPermission()
     }
 
-    // 인식에 성공하면 프레임이 파랗게 반짝이고 짧게 진동해요.
-    // 이 화면에 들어올 때 이미 있던 인식 횟수는 무시해요. (안 그러면 들어올 때마다 잘못 진동·반짝여요)
+    // 인식에 성공하면 프레임이 파랗게 반짝이고 (설정에서 켜 두었다면) 짧게 진동해요.
+    // 이 탭에 들어올 때 이미 있던 인식 횟수는 무시해요. (안 그러면 들어올 때마다 잘못 진동·반짝여요)
     val flash = remember { Animatable(0f) }
     val countOnEnter = remember { vm.recognizedCount }
     LaunchedEffect(vm.recognizedCount) {
         if (vm.recognizedCount > countOnEnter) {
-            context.vibrateShort()
+            if (vm.vibrateEnabled) context.vibrateShort()
             flash.snapTo(1f)
             flash.animateTo(0f, tween(durationMillis = 700))
         }
@@ -108,19 +96,27 @@ fun ScanScreen(vm: ScanViewModel, onGallery: () -> Unit) {
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var torchOn by remember { mutableStateOf(false) }
+    var zoom by remember { mutableStateOf<ZoomState?>(null) }
     val darkTheme = isSystemInDarkTheme()
 
-    // 손전등 버튼은 카메라의 실제 상태를 따라가요. (저장 창에 다녀오면 꺼질 수 있어요)
+    // 손전등·확대 버튼은 카메라의 실제 상태를 따라가요. (저장 창에 다녀오면 꺼질 수 있고, 두 손가락 확대도 있어요)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(camera, lifecycleOwner) {
         val torchState = camera?.cameraInfo?.torchState
-        val observer = Observer<Int> { state -> torchOn = state == TorchState.ON }
-        torchState?.observe(lifecycleOwner, observer)
-        onDispose { torchState?.removeObserver(observer) }
+        val zoomState = camera?.cameraInfo?.zoomState
+        val torchObserver = Observer<Int> { state -> torchOn = state == TorchState.ON }
+        val zoomObserver = Observer<ZoomState> { state -> zoom = state }
+        torchState?.observe(lifecycleOwner, torchObserver)
+        zoomState?.observe(lifecycleOwner, zoomObserver)
+        onDispose {
+            torchState?.removeObserver(torchObserver)
+            zoomState?.removeObserver(zoomObserver)
+        }
     }
 
-    // 카메라 화면은 늘 어두워서 흰 아이콘, 권한 안내 화면은 테마를 따라요.
-    SystemBarIcons(lightIcons = hasPermission || darkTheme)
+    // 위쪽은 카메라가 늘 어두워서 흰 아이콘(권한 안내 화면은 테마를 따라요),
+    // 아래쪽 내비게이션바는 테마색 탭 막대 위에 있어서 테마를 따라요.
+    SystemBarIcons(lightStatusIcons = hasPermission || darkTheme, lightNavigationIcons = darkTheme)
 
     Box(
         modifier = Modifier
@@ -149,9 +145,8 @@ fun ScanScreen(vm: ScanViewModel, onGallery: () -> Unit) {
                 modifier = Modifier.align(Alignment.BottomCenter),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 최근 기록을 켠 경우에만 보여요.
-                if (vm.historyEnabled && vm.history.isNotEmpty() && draft == null) {
-                    HistoryChip(count = vm.history.size, onClick = vm::showHistory)
+                zoom?.let { state ->
+                    ZoomChips(zoom = state, onZoom = { ratio -> camera?.cameraControl?.setZoomRatio(ratio) })
                 }
                 ScanControls(
                     onGallery = onGallery,
@@ -195,57 +190,6 @@ fun ScanScreen(vm: ScanViewModel, onGallery: () -> Unit) {
                     }
                 },
             )
-        }
-
-        // 홈으로 돌아가는 버튼 (시스템 뒤로가기도 같아요)
-        BackButton(
-            onClick = vm::goHome,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(12.dp),
-        )
-    }
-}
-
-@Composable
-private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.cd_back)
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.4f))
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_arrow_back),
-            contentDescription = description,
-            tint = Color.White,
-        )
-    }
-}
-
-@Composable
-private fun HistoryChip(count: Int, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.5f),
-        contentColor = Color.White,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_history),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.history_open, count), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

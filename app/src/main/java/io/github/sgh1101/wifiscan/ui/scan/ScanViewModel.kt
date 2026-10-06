@@ -38,6 +38,7 @@ import io.github.sgh1101.wifiscan.core.StableResultGate
 import io.github.sgh1101.wifiscan.core.WifiCredentials
 import io.github.sgh1101.wifiscan.core.uprightSize
 import io.github.sgh1101.wifiscan.history.HistoryStore
+import io.github.sgh1101.wifiscan.settings.AppSettings
 import io.github.sgh1101.wifiscan.wifi.SaveOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,8 +69,8 @@ enum class ScanHint(@param:StringRes val text: Int) {
 
 enum class ResultSource { AUTO, MANUAL, GALLERY, HISTORY }
 
-/** 큰 화면: 홈 → 스캔(카메라). 저장이 끝나면 완료 화면이 위에 나와요. */
-enum class AppScreen { HOME, SCAN }
+/** 아래 탭 3개. 저장이 끝나면 완료 화면이 위에 나와요. */
+enum class AppTab { HISTORY, SCAN, SETTINGS }
 
 /** 결과 카드에서 고치는 중인 값 */
 data class ResultDraft(
@@ -154,8 +155,8 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     var done by mutableStateOf<DoneState?>(null)
         private set
 
-    /** 앱을 켜면 홈이 먼저 나와요. 카메라는 [스캔하기]를 눌러야 켜져요. */
-    var screen by mutableStateOf(AppScreen.HOME)
+    /** 앱을 켜면 기록 탭이 먼저 나와요. 카메라는 스캔 탭을 눌러야 켜져요. */
+    var tab by mutableStateOf(AppTab.HISTORY)
         private set
 
     // ---- 최근 기록 (기본 꺼짐) · QR ----
@@ -169,7 +170,10 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     var history by mutableStateOf<List<SavedNetwork>>(emptyList())
         private set
 
-    var historyVisible by mutableStateOf(false)
+    private val settings = AppSettings(app)
+
+    /** 인식되면 진동 (설정 탭) */
+    var vibrateEnabled by mutableStateOf(settings.vibrate)
         private set
 
     /** 보여줄 와이파이 QR (없으면 null) */
@@ -187,7 +191,7 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun onFrame(frame: FrameText) {
-        if (draft != null || processing || historyVisible) return
+        if (draft != null || processing) return
         liveText = frame
         val lines = frame.linesInGuideFrame(viewSize)
         val extraction = CredentialExtractor.extract(lines)
@@ -255,32 +259,26 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         analyzer.paused = false
     }
 
-    // ---- 화면 이동 ----
+    // ---- 탭 이동 ----
 
-    /** 홈의 [스캔하기]: 카메라 화면으로 가요. */
-    fun openScan() {
-        resetScanState()
-        screen = AppScreen.SCAN
-    }
-
-    /** 스캔 화면에서 홈으로 돌아가요. (카메라는 화면을 벗어나면서 꺼져요) */
-    fun goHome() {
-        liveText = null
-        screen = AppScreen.HOME
+    /** 아래 탭을 눌렀을 때. 스캔 탭에 들어올 때마다 스캔 상태를 처음으로 되돌려요. */
+    fun selectTab(target: AppTab) {
+        if (target == tab) return
+        if (target == AppTab.SCAN) resetScanState() else liveText = null
+        tab = target
     }
 
     /** 뒤로가기로 되돌아갈 곳이 있는지. 없으면 시스템이 앱을 닫아요. */
     val canGoBack: Boolean
-        get() = qrTarget != null || draft != null || historyVisible || done != null || screen == AppScreen.SCAN
+        get() = qrTarget != null || draft != null || done != null || tab != AppTab.HISTORY
 
-    /** 뒤로가기: 위에 열려 있는 것부터 하나씩 닫고, 마지막에 홈으로 가요. */
+    /** 뒤로가기: 위에 열려 있는 것부터 하나씩 닫고, 마지막에 첫 탭(기록)으로 가요. */
     fun onBack() {
         when {
             qrTarget != null -> closeQr()
             draft != null -> dismissResult()
-            historyVisible -> hideHistory()
-            done != null -> backToHome()
-            screen == AppScreen.SCAN -> goHome()
+            done != null -> backToFirstTab()
+            tab != AppTab.HISTORY -> selectTab(AppTab.HISTORY)
         }
     }
 
@@ -417,19 +415,19 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
     fun rescan() {
         done = null
         dismissResult()
-        screen = AppScreen.SCAN
+        tab = AppTab.SCAN
     }
 
-    /** 완료 화면에서 뒤로가기: 홈으로 가요. */
-    private fun backToHome() {
+    /** 완료 화면에서 뒤로가기: 기록 탭으로 가요. (기록을 켰다면 방금 저장한 와이파이가 맨 위에 있어요) */
+    private fun backToFirstTab() {
         done = null
         dismissResult()
-        screen = AppScreen.HOME
+        tab = AppTab.HISTORY
     }
 
     // ---- 최근 기록 ----
 
-    /** 완료 화면·기록 시트의 스위치. 끄면 기록을 모두 지워요. */
+    /** 완료 화면·설정 탭의 스위치. 끄면 기록을 모두 지워요. */
     fun changeHistoryEnabled(enabled: Boolean) {
         if (enabled == historyEnabled) return
         historyEnabled = enabled
@@ -438,7 +436,6 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
             done?.let { addToHistory(it.credentials) }
         } else {
             history = emptyList()
-            hideHistory()
             viewModelScope.launch(Dispatchers.IO) { historyStore.clear() }
         }
     }
@@ -458,21 +455,9 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { historyStore.save(snapshot) }
     }
 
-    fun showHistory() {
-        if (draft != null || processing) return
-        historyVisible = true
-        analyzer.paused = true
-    }
-
-    fun hideHistory() {
-        if (!historyVisible) return
-        historyVisible = false
-        analyzer.paused = draft != null || processing
-    }
-
     /** 기록을 탭하면 결과 카드로 열어서 [연결하기]로 다시 저장할 수 있어요. */
     fun openHistoryEntry(entry: SavedNetwork) {
-        historyVisible = false
+        if (processing) return
         analyzer.paused = true
         val credentials = entry.credentials
         draft = ResultDraft(
@@ -484,6 +469,13 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
             complete = true,
             source = ResultSource.HISTORY,
         )
+    }
+
+    // ---- 설정 ----
+
+    fun changeVibrate(enabled: Boolean) {
+        vibrateEnabled = enabled
+        settings.vibrate = enabled
     }
 
     // ---- QR ----

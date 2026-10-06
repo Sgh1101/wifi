@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,19 +44,19 @@ import io.github.sgh1101.wifiscan.ui.scan.drawCorners
 import io.github.sgh1101.wifiscan.ui.theme.Blue
 
 /**
- * 홈 화면: 앱 소개와 사용 순서, 그리고 엄지가 닿는 아래쪽에 [스캔하기] · [갤러리 사진으로 하기].
- * 카메라는 [스캔하기]를 눌러야 켜져요.
+ * 기록 탭의 첫 화면(저장한 기록이 없을 때): 앱 소개와 사용 순서,
+ * 그리고 엄지가 닿는 아래쪽에 [스캔하기] · [갤러리 사진으로 하기].
+ * 카메라는 스캔 탭에 들어가야 켜져요.
  *
- * @param historyCount 최근 기록 개수. 0이면(기록이 꺼져 있거나 비어 있으면) 기록 버튼을 숨겨요.
+ * @param historyEnabled 최근 기록을 켰는지 (켰다면 "여기에 기록돼요" 안내를 보여줘요)
  * @param busy 갤러리 사진을 읽는 중
  */
 @Composable
-fun HomeScreen(
-    historyCount: Int,
+fun WelcomeContent(
+    historyEnabled: Boolean,
     busy: Boolean,
     onScan: () -> Unit,
     onGallery: () -> Unit,
-    onHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -96,26 +95,17 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(32.dp))
             HowItWorks()
+            if (historyEnabled) {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.home_history_on_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
 
-        if (historyCount > 0) {
-            TextButton(
-                onClick = onHistory,
-                shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_history),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.history_open, historyCount), style = MaterialTheme.typography.labelLarge)
-            }
-            Spacer(Modifier.height(4.dp))
-        }
         Button(
             onClick = onScan,
             shape = CircleShape,

@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// GitHub Actions에서 빌드하면 빌드 번호가 버전에 들어가요. (설정 탭의 버전으로 최신 빌드인지 확인할 수 있어요)
+// 직접 빌드하면 번호 대신 local이 붙어요.
+val ciBuildNumber: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+
 android {
     namespace = "io.github.sgh1101.wifiscan"
     compileSdk = 37
@@ -13,8 +17,8 @@ android {
         // 시스템 "네트워크 저장" 창(Settings.ACTION_WIFI_ADD_NETWORKS)이 안드로이드 11(API 30)부터라서 30 이상만 지원해요.
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = ciBuildNumber ?: 1
+        versionName = if (ciBuildNumber != null) "0.2.$ciBuildNumber" else "0.2.0-local"
     }
 
     signingConfigs {

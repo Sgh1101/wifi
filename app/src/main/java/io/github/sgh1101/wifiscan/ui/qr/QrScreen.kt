@@ -75,7 +75,7 @@ private fun QrScreen(credentials: WifiCredentials, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val matrix = remember(credentials) { runCatching { WifiQr.matrix(credentials) }.getOrNull() }
     MaxBrightness()
-    SystemBarIcons(lightIcons = isSystemInDarkTheme())
+    SystemBarIcons(lightStatusIcons = isSystemInDarkTheme())
 
     Column(
         modifier = Modifier

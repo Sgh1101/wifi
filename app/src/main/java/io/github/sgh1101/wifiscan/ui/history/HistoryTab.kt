@@ -4,25 +4,23 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,58 +29,65 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.core.SavedNetwork
 import io.github.sgh1101.wifiscan.core.SecurityType
-import io.github.sgh1101.wifiscan.ui.common.AppBottomSheet
+import io.github.sgh1101.wifiscan.ui.home.WelcomeContent
 
 /**
- * 최근 기록 시트: 탭하면 결과 카드로 다시 연결, QR 보기, 지우기.
- * [history]가 null이면 닫혀 있어요.
+ * 기록 탭.
+ * 최근 기록을 켰고 저장한 게 있으면 목록(탭하면 다시 연결 · QR 보기 · 지우기),
+ * 아니면 앱 소개와 [스캔하기]가 있는 첫 화면을 보여줘요.
  */
 @Composable
-fun BoxScope.HistorySheet(
-    history: List<SavedNetwork>?,
-    onDismiss: () -> Unit,
+fun HistoryTab(
+    historyEnabled: Boolean,
+    history: List<SavedNetwork>,
+    busy: Boolean,
+    onScan: () -> Unit,
+    onGallery: () -> Unit,
     onOpen: (SavedNetwork) -> Unit,
     onShowQr: (SavedNetwork) -> Unit,
     onDelete: (SavedNetwork) -> Unit,
-    onTurnOff: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AppBottomSheet(item = history, onDismiss = onDismiss) { entries ->
-        Column(Modifier.padding(horizontal = 24.dp)) {
+    if (!historyEnabled || history.isEmpty()) {
+        WelcomeContent(
+            historyEnabled = historyEnabled,
+            busy = busy,
+            onScan = onScan,
+            onGallery = onGallery,
+            modifier = modifier,
+        )
+        return
+    }
+
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .statusBarsPadding(),
+    ) {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)) {
             Text(
                 text = stringResource(R.string.history_title),
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colors.onBackground,
             )
-            Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.history_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
         }
-
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
         ) {
-            if (entries.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.history_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp),
-                )
-            }
-            entries.forEach { entry ->
+            items(history, key = { it.credentials.ssid }) { entry ->
                 HistoryRow(
                     entry = entry,
                     onOpen = { onOpen(entry) },
@@ -91,12 +96,6 @@ fun BoxScope.HistorySheet(
                 )
             }
         }
-
-        HistoryToggleRow(
-            enabled = true,
-            onToggle = { on -> if (!on) onTurnOff() },
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp),
-        )
     }
 }
 
@@ -175,50 +174,6 @@ private fun HistoryRow(
                 contentDescription = stringResource(R.string.cd_history_delete),
                 tint = colors.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/** "최근 기록 남기기" 스위치 (완료 화면·기록 시트에서 함께 써요) */
-@Composable
-fun HistoryToggleRow(
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        color = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_history),
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.history_toggle),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = stringResource(if (enabled) R.string.history_toggle_on_desc else R.string.history_toggle_off_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onPrimaryContainer.copy(alpha = 0.8f),
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Switch(checked = enabled, onCheckedChange = null)
         }
     }
 }

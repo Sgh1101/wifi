@@ -2,7 +2,12 @@
 <resources>
     <string name="app_name">와이파이 스캔</string>
 
-    <!-- 홈 화면 -->
+    <!-- 아래 탭 -->
+    <string name="tab_history">기록</string>
+    <string name="tab_scan">스캔</string>
+    <string name="tab_settings">설정</string>
+
+    <!-- 기록 탭 첫 화면 (저장한 기록이 없을 때) -->
     <string name="home_subtitle">스티커나 안내문을 비추면\n이름과 비밀번호를 읽어서\n바로 연결해요</string>
     <string name="home_scan">스캔하기</string>
     <string name="home_gallery">갤러리 사진으로 하기</string>
@@ -12,7 +17,18 @@
     <string name="home_step_2_desc">결과 카드에서 확인</string>
     <string name="home_step_3">저장</string>
     <string name="home_step_3_desc">시스템 창에서 [저장]</string>
-    <string name="cd_back">뒤로</string>
+    <string name="home_history_on_note">저장한 와이파이가 여기에 기록돼요</string>
+
+    <!-- 설정 탭 -->
+    <string name="settings_title">설정</string>
+    <string name="settings_section_record">기록</string>
+    <string name="settings_section_scan">스캔</string>
+    <string name="settings_section_info">정보</string>
+    <string name="settings_vibrate">인식되면 진동</string>
+    <string name="settings_vibrate_desc">이름과 비밀번호를 찾으면 짧게 진동해요</string>
+    <string name="settings_version">버전</string>
+    <string name="settings_privacy">인터넷 권한이 없어요</string>
+    <string name="settings_privacy_desc">비밀번호가 폰 밖으로 나갈 길이 없어요. 글자 인식도 폰 안에서만 해요.</string>
 
     <!-- 스캔 화면 -->
     <string name="hint_aim">와이파이 이름과 비밀번호가\n프레임 안에 보이게 비춰 주세요</string>
@@ -86,12 +102,10 @@
 
     <!-- 최근 기록 (기본 꺼짐) -->
     <string name="history_title">최근 기록</string>
-    <string name="history_open">최근 기록 %1$d</string>
     <string name="history_subtitle">탭하면 다시 연결할 수 있어요</string>
     <string name="history_toggle">최근 기록 남기기</string>
     <string name="history_toggle_off_desc">저장한 와이파이를 이 폰에만 암호화해서 보관해요</string>
     <string name="history_toggle_on_desc">끄면 기록이 모두 지워져요</string>
-    <string name="history_empty">아직 기록이 없어요</string>
     <string name="cd_history_qr">QR 보기</string>
     <string name="cd_history_delete">기록에서 지우기</string>
     <string name="security_label_wpa2">WPA2</string>

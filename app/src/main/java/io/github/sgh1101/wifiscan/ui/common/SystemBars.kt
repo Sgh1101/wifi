@@ -16,19 +16,20 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /**
  * 상태바·내비게이션바 아이콘 색을 정해요.
- * 카메라 화면처럼 배경이 어두우면 [lightIcons] = true (흰 아이콘).
+ * 배경이 어두우면 [lightStatusIcons] = true (흰 아이콘).
+ * 카메라 화면처럼 위쪽은 어둡고 아래쪽은 테마색 탭 막대인 경우에 따로 정할 수 있어요.
  */
 @Composable
-fun SystemBarIcons(lightIcons: Boolean) {
+fun SystemBarIcons(lightStatusIcons: Boolean, lightNavigationIcons: Boolean = lightStatusIcons) {
     val view = LocalView.current
     if (view.isInEditMode) return
-    DisposableEffect(lightIcons) {
+    DisposableEffect(lightStatusIcons, lightNavigationIcons) {
         val window = view.context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val previousStatus = controller?.isAppearanceLightStatusBars
         val previousNavigation = controller?.isAppearanceLightNavigationBars
-        controller?.isAppearanceLightStatusBars = !lightIcons
-        controller?.isAppearanceLightNavigationBars = !lightIcons
+        controller?.isAppearanceLightStatusBars = !lightStatusIcons
+        controller?.isAppearanceLightNavigationBars = !lightNavigationIcons
         onDispose {
             if (controller != null && previousStatus != null && previousNavigation != null) {
                 controller.isAppearanceLightStatusBars = previousStatus
