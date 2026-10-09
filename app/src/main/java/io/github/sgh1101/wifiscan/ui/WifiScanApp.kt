@@ -6,6 +6,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,56 +95,73 @@ fun WifiScanApp(vm: ScanViewModel = viewModel()) {
     // (스캔 화면과 완료 화면에는 아예 광고 코드가 없어요)
     val adsAllowed = vm.draft == null && vm.qrTarget == null
 
-    val done = vm.done
     Box(Modifier.fillMaxSize()) {
-        if (done != null) {
-            SystemBarIcons(lightStatusIcons = darkTheme)
-            DoneScreen(
-                credentials = done.credentials,
-                alreadySaved = done.alreadySaved,
-                historyEnabled = vm.historyEnabled,
-                onHistoryToggle = vm::changeHistoryEnabled,
-                onShowQr = { vm.showQr(done.credentials) },
-                onRescan = vm::rescan,
-            )
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                // 탭 막대가 아래쪽 시스템 막대 자리를 차지하니, 안쪽 화면은 그 여백을 또 넣지 않아요.
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .consumeWindowInsets(WindowInsets.navigationBars),
-                ) {
-                    when (vm.tab) {
-                        AppTab.HISTORY -> {
-                            SystemBarIcons(lightStatusIcons = darkTheme)
-                            HistoryTab(
-                                historyEnabled = vm.historyEnabled,
-                                history = vm.history,
-                                busy = vm.processing,
-                                showAds = adsAllowed,
-                                onScan = { vm.selectTab(AppTab.SCAN) },
-                                onGallery = openGallery,
-                                onOpen = vm::openHistoryEntry,
-                                onShowQr = { vm.showQr(it.credentials) },
-                                onDelete = vm::deleteHistoryEntry,
-                            )
-                        }
-                        AppTab.SCAN -> ScanScreen(vm = vm, onGallery = openGallery)
-                        AppTab.SETTINGS -> {
-                            SystemBarIcons(lightStatusIcons = darkTheme)
-                            SettingsTab(
-                                historyEnabled = vm.historyEnabled,
-                                onHistoryChange = vm::changeHistoryEnabled,
-                                vibrateEnabled = vm.vibrateEnabled,
-                                onVibrateChange = vm::changeVibrate,
-                                showAds = adsAllowed,
-                            )
+        // 완료 화면 ↔ 탭 화면은 부드럽게 겹쳐 바뀌어요. (바뀌는 동안에도 이전 완료 정보를 그대로 들고 있어요)
+        AnimatedContent(
+            targetState = vm.done,
+            transitionSpec = { fadeIn(tween(240, delayMillis = 60)) togetherWith fadeOut(tween(160)) },
+            label = "doneOrTabs",
+        ) { done ->
+            if (done != null) {
+                SystemBarIcons(lightStatusIcons = darkTheme)
+                DoneScreen(
+                    credentials = done.credentials,
+                    alreadySaved = done.alreadySaved,
+                    historyEnabled = vm.historyEnabled,
+                    onHistoryToggle = vm::changeHistoryEnabled,
+                    onShowQr = { vm.showQr(done.credentials) },
+                    onRescan = vm::rescan,
+                )
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    // 탭 막대가 아래쪽 시스템 막대 자리를 차지하니, 안쪽 화면은 그 여백을 또 넣지 않아요.
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .consumeWindowInsets(WindowInsets.navigationBars),
+                    ) {
+                        // 탭을 바꿀 때 살짝 떠오르며 나타나요.
+                        AnimatedContent(
+                            targetState = vm.tab,
+                            transitionSpec = {
+                                (fadeIn(tween(220, delayMillis = 60)) +
+                                    slideInVertically(tween(220, delayMillis = 60)) { it / 40 }) togetherWith
+                                    fadeOut(tween(120))
+                            },
+                            label = "tabs",
+                        ) { tab ->
+                            when (tab) {
+                                AppTab.HISTORY -> {
+                                    SystemBarIcons(lightStatusIcons = darkTheme)
+                                    HistoryTab(
+                                        historyEnabled = vm.historyEnabled,
+                                        history = vm.history,
+                                        busy = vm.processing,
+                                        showAds = adsAllowed,
+                                        onScan = { vm.selectTab(AppTab.SCAN) },
+                                        onGallery = openGallery,
+                                        onOpen = vm::openHistoryEntry,
+                                        onShowQr = { vm.showQr(it.credentials) },
+                                        onDelete = vm::deleteHistoryEntry,
+                                    )
+                                }
+                                AppTab.SCAN -> ScanScreen(vm = vm, onGallery = openGallery)
+                                AppTab.SETTINGS -> {
+                                    SystemBarIcons(lightStatusIcons = darkTheme)
+                                    SettingsTab(
+                                        historyEnabled = vm.historyEnabled,
+                                        onHistoryChange = vm::changeHistoryEnabled,
+                                        vibrateEnabled = vm.vibrateEnabled,
+                                        onVibrateChange = vm::changeVibrate,
+                                        showAds = adsAllowed,
+                                    )
+                                }
+                            }
                         }
                     }
+                    AppTabBar(selected = vm.tab, onSelect = vm::selectTab)
                 }
-                AppTabBar(selected = vm.tab, onSelect = vm::selectTab)
             }
         }
 

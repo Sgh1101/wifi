@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -63,7 +62,7 @@ fun ConfusableHint(
     Surface(
         onClick = { if (!revealed) onReveal() },
         enabled = !revealed,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = colors.tertiaryContainer,
         contentColor = colors.onTertiaryContainer,
         modifier = Modifier.fillMaxWidth(),
@@ -121,7 +120,7 @@ private fun CharTile(char: Char, highlighted: Boolean, onClick: () -> Unit) {
     if (highlighted) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(8.dp),
+            shape = MaterialTheme.shapes.extraSmall,
             color = colors.surface,
             contentColor = colors.onSurface,
             border = BorderStroke(2.dp, colors.tertiary),

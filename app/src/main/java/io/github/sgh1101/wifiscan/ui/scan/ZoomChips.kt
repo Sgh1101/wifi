@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.sgh1101.wifiscan.ui.theme.Blue
+import io.github.sgh1101.wifiscan.ui.theme.Navy
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -74,7 +74,7 @@ private fun ZoomChip(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) Blue else Color.White,
+            color = if (selected) Navy else Color.White,
         )
     }
 }

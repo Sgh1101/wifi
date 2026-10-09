@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sgh1101.wifiscan.R
+import io.github.sgh1101.wifiscan.ui.common.PrimaryButton
 
 /** 카메라 권한이 없을 때 보이는 안내. 버튼은 아래쪽에 있어요. */
 @Composable
@@ -80,13 +80,7 @@ fun PermissionContent(
                 textAlign = TextAlign.Center,
             )
         }
-        Button(
-            onClick = onRequest,
-            shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-        ) {
+        PrimaryButton(onClick = onRequest) {
             Text(
                 text = stringResource(
                     if (permanentlyDenied) R.string.permission_open_settings else R.string.permission_allow,

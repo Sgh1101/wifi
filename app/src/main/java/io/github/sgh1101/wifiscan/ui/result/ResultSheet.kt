@@ -2,6 +2,7 @@ package io.github.sgh1101.wifiscan.ui.result
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,11 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -38,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,9 +63,13 @@ import io.github.sgh1101.wifiscan.core.SsidCandidate
 import io.github.sgh1101.wifiscan.core.SsidIssue
 import io.github.sgh1101.wifiscan.core.WifiRules
 import io.github.sgh1101.wifiscan.ui.common.AppBottomSheet
+import io.github.sgh1101.wifiscan.ui.common.AppChip
+import io.github.sgh1101.wifiscan.ui.common.PrimaryButton
+import io.github.sgh1101.wifiscan.ui.common.QuietButton
 import io.github.sgh1101.wifiscan.ui.scan.ResultDraft
 import io.github.sgh1101.wifiscan.ui.scan.ResultSource
 import io.github.sgh1101.wifiscan.ui.theme.PasswordTextStyle
+import io.github.sgh1101.wifiscan.ui.theme.Spacing
 
 /**
  * 아래에서 올라오는 결과 카드.
@@ -97,23 +99,10 @@ fun BoxScope.ResultSheet(
         }
 
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)) {
-            Button(
-                onClick = onConnect,
-                enabled = canConnect,
-                shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-            ) {
+            PrimaryButton(onClick = onConnect, enabled = canConnect) {
                 Text(stringResource(R.string.connect), style = MaterialTheme.typography.labelLarge)
             }
-            TextButton(
-                onClick = onDismiss,
-                shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
+            QuietButton(onClick = onDismiss) {
                 Text(stringResource(dismissLabel))
             }
         }
@@ -188,7 +177,7 @@ private fun SheetContent(
             null
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = fieldColors(),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -231,7 +220,7 @@ private fun SheetContent(
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = fieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -253,22 +242,25 @@ private fun SheetContent(
     // 잘못 읽었을 때: 인식된 글자를 탭해서 이름/비번으로 다시 지정
     if (draft.tokens.isNotEmpty()) {
         Spacer(Modifier.height(20.dp))
-        SectionLabel(stringResource(R.string.tokens_title))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            draft.tokens.forEach { token ->
-                TokenChip(
-                    text = token,
-                    onAssignSsid = { onSsidChange(token) },
-                    onAssignPassword = { onPasswordChange(token) },
-                )
+        SectionCard {
+            SectionLabel(stringResource(R.string.tokens_title))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                draft.tokens.forEach { token ->
+                    TokenChip(
+                        text = token,
+                        onAssignSsid = { onSsidChange(token) },
+                        onAssignPassword = { onPasswordChange(token) },
+                    )
+                }
             }
         }
     }
 
     // 고급: 보안 방식 (기본 WPA2)
+    val chevron by animateFloatAsState(if (advancedOpen) 180f else 0f, label = "advancedChevron")
     Spacer(Modifier.height(16.dp))
     Row(
         modifier = Modifier
@@ -286,7 +278,7 @@ private fun SheetContent(
             painter = painterResource(R.drawable.ic_expand_more),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.rotate(if (advancedOpen) 180f else 0f),
+            modifier = Modifier.rotate(chevron),
         )
     }
     AnimatedVisibility(visible = advancedOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -319,8 +311,8 @@ private fun SheetContent(
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = MaterialTheme.colorScheme.primary,
     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-    focusedContainerColor = MaterialTheme.colorScheme.surface,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 )
 
 @Composable
@@ -333,38 +325,42 @@ internal fun SectionLabel(text: String) {
     )
 }
 
+/** 같은 묶음의 선택지를 옅은 면으로 감싸 구분해 줘요. */
+@Composable
+private fun SectionCard(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(Spacing.lg)) { content() }
+    }
+}
+
 @Composable
 private fun SsidCandidateChip(candidate: SsidCandidate, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) colors.primary else colors.primaryContainer,
-        contentColor = if (selected) colors.onPrimary else colors.onPrimaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            candidate.band?.let { band ->
-                Text(
-                    text = band.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) colors.primary else colors.onPrimary,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (selected) colors.onPrimary else colors.primary)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-            }
+    AppChip(onClick = onClick, selected = selected) {
+        candidate.band?.let { band ->
             Text(
-                text = candidate.ssid,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                text = band.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) colors.primary else colors.onPrimary,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) colors.onPrimary else colors.primary)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             )
+            Spacer(Modifier.width(6.dp))
         }
+        Text(
+            text = candidate.ssid,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -372,18 +368,12 @@ private fun SsidCandidateChip(candidate: SsidCandidate, selected: Boolean, onCli
 private fun TokenChip(text: String, onAssignSsid: () -> Unit, onAssignPassword: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
-        Surface(
-            onClick = { menuOpen = true },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ) {
+        AppChip(onClick = { menuOpen = true }) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -407,18 +397,7 @@ private fun TokenChip(text: String, onAssignSsid: () -> Unit, onAssignPassword: 
 
 @Composable
 private fun SelectablePill(text: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) colors.primary else colors.surface,
-        contentColor = if (selected) colors.onPrimary else colors.onSurface,
-        border = if (selected) null else BorderStroke(1.dp, colors.outline),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-        )
+    AppChip(onClick = onClick, selected = selected) {
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }
 }

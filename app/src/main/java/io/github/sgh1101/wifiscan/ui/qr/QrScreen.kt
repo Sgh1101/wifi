@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,8 +25,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sgh1101.wifiscan.R
+import io.github.sgh1101.wifiscan.ui.common.PrimaryButton
 import io.github.sgh1101.wifiscan.core.QrMatrix
 import io.github.sgh1101.wifiscan.core.WifiCredentials
 import io.github.sgh1101.wifiscan.core.WifiQr
@@ -104,7 +105,8 @@ private fun QrScreen(credentials: WifiCredentials, onDismiss: () -> Unit) {
                 modifier = Modifier
                     .widthIn(max = 320.dp)
                     .clip(CircleShape)
-                    .background(colors.primaryContainer)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, CircleShape)
                     .padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -118,7 +120,7 @@ private fun QrScreen(credentials: WifiCredentials, onDismiss: () -> Unit) {
                 Text(
                     text = credentials.ssid,
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.onPrimaryContainer,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -130,7 +132,8 @@ private fun QrScreen(credentials: WifiCredentials, onDismiss: () -> Unit) {
                     .widthIn(max = 320.dp)
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(24.dp))
+                    .shadow(8.dp, MaterialTheme.shapes.large)
+                    .clip(MaterialTheme.shapes.large)
                     .background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
@@ -148,13 +151,7 @@ private fun QrScreen(credentials: WifiCredentials, onDismiss: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
-        Button(
-            onClick = onDismiss,
-            shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-        ) {
+        PrimaryButton(onClick = onDismiss) {
             Text(stringResource(R.string.close), style = MaterialTheme.typography.labelLarge)
         }
     }

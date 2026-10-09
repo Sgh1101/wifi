@@ -1,5 +1,6 @@
 package io.github.sgh1101.wifiscan.ui.history
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,9 +32,10 @@ fun HistoryToggleRow(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        color = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
-        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        contentColor = colors.onSurface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -58,7 +59,7 @@ fun HistoryToggleRow(
                 Text(
                     text = stringResource(if (enabled) R.string.history_toggle_on_desc else R.string.history_toggle_off_desc),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+                    color = colors.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.width(8.dp))

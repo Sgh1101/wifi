@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +20,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +43,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.sgh1101.wifiscan.R
 import io.github.sgh1101.wifiscan.core.WifiCredentials
+import io.github.sgh1101.wifiscan.ui.common.PrimaryButton
+import io.github.sgh1101.wifiscan.ui.common.SecondaryButton
 import io.github.sgh1101.wifiscan.ui.history.HistoryToggleRow
 import io.github.sgh1101.wifiscan.wifi.isWifiEnabled
 import io.github.sgh1101.wifiscan.wifi.wifiPanelIntent
@@ -84,25 +85,42 @@ fun DoneScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            // 체크 뒤에 은은한 후광이 두 겹 퍼져 있어요. 같이 통통 튀어 올라요.
             Box(
                 modifier = Modifier
-                    .size(120.dp)
+                    .size(176.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
                     }
                     .clip(CircleShape)
-                    .background(colors.primary),
+                    .background(colors.primary.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(72.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(144.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(64.dp),
+                        )
+                    }
+                }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = stringResource(if (alreadySaved) R.string.done_title_existing else R.string.done_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -114,7 +132,8 @@ fun DoneScreen(
                 modifier = Modifier
                     .widthIn(max = 320.dp)
                     .clip(CircleShape)
-                    .background(colors.primaryContainer)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, CircleShape)
                     .padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -128,7 +147,7 @@ fun DoneScreen(
                 Text(
                     text = credentials.ssid,
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.onPrimaryContainer,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -146,7 +165,7 @@ fun DoneScreen(
             HistoryToggleRow(enabled = historyEnabled, onToggle = onHistoryToggle)
         }
         if (!wifiOn) {
-            OutlinedButton(
+            SecondaryButton(
                 onClick = {
                     try {
                         context.startActivity(wifiPanelIntent())
@@ -154,22 +173,16 @@ fun DoneScreen(
                         // 패널을 지원하지 않는 폰이면 아무것도 하지 않아요.
                     }
                 },
-                shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
             ) {
                 Text(stringResource(R.string.turn_on_wifi), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(12.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(
+            SecondaryButton(
                 onClick = onShowQr,
-                shape = CircleShape,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp),
+                fillWidth = false,
+                modifier = Modifier.weight(1f),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_qr_code),
@@ -179,12 +192,9 @@ fun DoneScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.qr_make), style = MaterialTheme.typography.labelLarge)
             }
-            Button(
+            PrimaryButton(
                 onClick = onRescan,
-                shape = CircleShape,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp),
+                modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.rescan), style = MaterialTheme.typography.labelLarge)
             }
