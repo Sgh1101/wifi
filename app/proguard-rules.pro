@@ -14,3 +14,10 @@
 # R8이 기본 생성자를 지우면 앱이 켜지자마자 InitializationProvider에서 죽어서 명시적으로 지켜요.
 -keep class androidx.work.impl.WorkDatabase { *; }
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
+
+# ML Kit이 끌고 오는 firebase-components(16.1.0) 규칙에는 생성자 보존이 빠져 있어서,
+# AGP 9 R8 full mode에서 CommonComponentRegistrar·VisionCommonRegistrar·TextRegistrar의
+# 기본 생성자가 지워지고 MlKitInitProvider에서 앱이 켜지자마자 죽어요.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
