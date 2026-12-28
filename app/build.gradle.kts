@@ -137,4 +137,5 @@ dependencies {
     implementation(libs.mlkit.text.recognition.korean)
 
     implementation(libs.play.services.ads)
+    implementation(libs.androidx.work.runtime)
 }

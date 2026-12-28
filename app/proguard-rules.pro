@@ -9,3 +9,8 @@
 -keepclassmembers class io.github.sgh1101.wifiscan.ui.scan.ScanViewModel {
     <init>(android.app.Application);
 }
+
+# AdMob SDK가 내부적으로 쓰는 WorkManager의 Room DB는 앱 시작 시 리플렉션으로 생성돼요.
+# R8이 기본 생성자를 지우면 앱이 켜지자마자 InitializationProvider에서 죽어서 명시적으로 지켜요.
+-keep class androidx.work.impl.WorkDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
