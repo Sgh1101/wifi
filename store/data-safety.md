@@ -35,7 +35,7 @@ Play Console → 앱 → **앱 콘텐츠** 메뉴의 항목별 답이에요. (�
 
 ## 개인정보처리방침
 
-- URL: 올린 주소를 넣어요. 파일은 [`privacy-policy/index.html`](privacy-policy/index.html), 같은 내용의 글은 [`privacy-policy.md`](privacy-policy.md)예요.
+- URL: `https://sgh1101.vercel.app/privacy/wifi-scan` (원본 파일은 [`privacy-policy/index.html`](privacy-policy/index.html), 같은 내용의 글은 [`privacy-policy.md`](privacy-policy.md)예요.)
 - 로그인 없이 누구나 열 수 있어야 하고, PDF가 아니라 웹페이지여야 해요.
 
 ## 광고
@@ -96,7 +96,7 @@ Play Console → 앱 → **앱 콘텐츠** 메뉴의 항목별 답이에요. (�
 
 ## 기기 요구사항
 
-- 안드로이드 11(API 30) 이상 · targetSdk 37 (신규 앱 요구 수준 36 이상을 충족해요)
+- 안드로이드 11(API 30) 이상 · targetSdk 36 (신규 앱 요구 수준 36 이상을 충족해요)
 - 빌드된 앱(CI의 "합쳐진 매니페스트" 로그)에서 플레이스토어가 **필수 기능**으로 보는 것은 아래 셋이에요.
   - 후면 카메라 (`CAMERA` 권한이 있으면 자동으로 필수가 돼요. 매니페스트의 `camera.any` required=false가 있어도 마찬가지예요)
   - 와이파이 (`ACCESS_WIFI_STATE` 권한)

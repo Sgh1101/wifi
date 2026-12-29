@@ -71,7 +71,7 @@ https://github.com/Sgh1101/wifi/releases/download/apk-latest/wifi-scan.apk
 
 https://github.com/Sgh1101/wifi/releases/download/apk-latest/wifi-scan-release.apk
 
-> 안드로이드 11 이상에서 동작해요 (시스템 "네트워크 저장" 창이 11부터 있어요). 최신 안드로이드 17(API 37) 기준으로 만들었어요.
+> 안드로이드 11 이상에서 동작해요 (시스템 "네트워크 저장" 창이 11부터 있어요). 안드로이드 16(API 36) 기준으로 만들었어요.
 
 ## 플레이스토어에 올리기
 

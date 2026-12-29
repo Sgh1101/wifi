@@ -1,6 +1,6 @@
 # 와이파이 비추기 개인정보처리방침
 
-시행일: 2026년 10월 6일
+시행일: 2026년 12월 29일
 
 "와이파이 비추기"(이하 "앱")는 이용자가 스캔한 **와이파이 이름·비밀번호·카메라 영상을 수집하지 않고, 폰 밖으로 보내지 않아요.**
 다만 앱의 일부 화면에 광고(Google AdMob)가 나오기 때문에, **광고 서비스가 광고를 보여주려고 기기 정보를 쓸 수 있어요.**
@@ -73,7 +73,7 @@
 
 개인정보에 관한 문의는 아래로 보내 주세요.
 
-**{{문의 이메일}}**
+**sghj1101@gmail.com**
 
 ---
 
@@ -85,4 +85,4 @@
 - The app shows **one small banner ad (Google AdMob)** at the bottom of the History and Settings screens only. There are no ads on the scan, result, done or QR screens. To serve ads, the AdMob SDK may collect your advertising ID, IP address (approximate location), device and app information, ad interactions and diagnostics. The app never passes Wi-Fi names, passwords or images to the ad SDK. You can reset your advertising ID or turn off ad personalization in Android settings. See the [Google Privacy Policy](https://policies.google.com/privacy).
 - Google ML Kit may send API usage and performance metrics to Google (never images or recognized text).
 - The optional "recent history" feature (off by default) stores saved networks on the device only, encrypted with an Android Keystore key, and is excluded from cloud backup. Turning it off deletes the history.
-- No accounts, no sign-in. Contact: {{CONTACT_EMAIL}}
+- No accounts, no sign-in. Contact: sghj1101@gmail.com

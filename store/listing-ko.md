@@ -69,9 +69,9 @@ Play Console → 앱 → **스토어 등록정보 → 기본 스토어 등록정
 | 앱 / 게임 | 앱 |
 | 카테고리 | 도구 |
 | 가격 | 무료 |
-| 이메일 (필수, 스토어에 보여요) | {{문의 이메일}} |
-| 웹사이트 · 전화 (선택) | 비워 둬도 돼요 |
-| 개인정보처리방침 URL | 올린 주소 (`store/privacy-policy/index.html`) |
+| 이메일 (필수, 스토어에 보여요) | `sghj1101@gmail.com` |
+| 웹사이트 (선택 · 나중에 app-ads.txt 연결에 사용) | `https://sgh1101.vercel.app` |
+| 개인정보처리방침 URL | `https://sgh1101.vercel.app/privacy/wifi-scan` |
 
 ## 그래픽 자료
 
