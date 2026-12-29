@@ -22,8 +22,8 @@ jobs:
     env:
       # 플레이스토어 업로드 키를 GitHub Secrets에 넣어 뒀는지. (true/false만 알 수 있고 값은 보이지 않아요. store/README.md 참고)
       HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
-      # 릴리스에 올리는 건 기본 브랜치에 push했을 때만이에요.
-      IS_RELEASE_BRANCH: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+      # 릴리스에 올리는 건 기본 브랜치에 push하거나 수동 실행했을 때만이에요.
+      IS_RELEASE_BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == github.event.repository.default_branch }}
       # 릴리스 설명에 덧붙일 글 (커밋·빌드 번호 줄은 publish-release.sh가 앞에 붙여요)
       APK_NOTES: |
         - wifi-scan.apk: 평소에 쓰는 디버그 빌드
