@@ -92,12 +92,15 @@ data class DoneState(val credentials: WifiCredentials, val alreadySaved: Boolean
 class ScanViewModel(app: Application) : AndroidViewModel(app) {
 
     // 한국어 모델(라틴 문자도 함께 읽어요). 앱 안에 내장돼서 다운로드가 필요 없어요.
-    private val recognizer: TextRecognizer =
+    // 실제로 스캔이나 갤러리 인식을 쓸 때 처음 만들어서 앱 시작 속도를 지키고 불필요한 초기화를 피해요.
+    private val recognizerLazy = lazy {
         TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+    }
+    private val recognizer: TextRecognizer by recognizerLazy
 
     private val mainExecutor = app.mainExecutor
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    private val analyzer = TextAnalyzer(recognizer, ::onFrame)
+    private val analyzer = TextAnalyzer({ recognizer }, ::onFrame)
 
     /** 실시간 글자 인식: 1280x720이면 충분하고 빨라요. */
     private val imageAnalysis: ImageAnalysis = ImageAnalysis.Builder()
@@ -492,6 +495,6 @@ class ScanViewModel(app: Application) : AndroidViewModel(app) {
         analyzer.paused = true
         imageAnalysis.clearAnalyzer()
         analysisExecutor.shutdown()
-        recognizer.close()
+        if (recognizerLazy.isInitialized()) recognizer.close()
     }
 }

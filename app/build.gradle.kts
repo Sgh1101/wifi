@@ -44,7 +44,7 @@ android {
         applicationId = "io.github.sgh1101.wifiscan"
         // 시스템 "네트워크 저장" 창(Settings.ACTION_WIFI_ADD_NETWORKS)이 안드로이드 11(API 30)부터라서 30 이상만 지원해요.
         minSdk = 30
-        targetSdk = 37
+        targetSdk = 36
         versionCode = ciBuildNumber ?: 1
         versionName = if (ciBuildNumber != null) "1.0.$ciBuildNumber" else "1.0.0-local"
 

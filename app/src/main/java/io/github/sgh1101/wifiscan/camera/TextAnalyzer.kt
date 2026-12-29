@@ -27,7 +27,7 @@ data class FrameText(
  * 결과는 메인 스레드에서 [onResult]로 전달돼요.
  */
 class TextAnalyzer(
-    private val recognizer: TextRecognizer,
+    private val recognizerProvider: () -> TextRecognizer,
     private val onResult: (FrameText) -> Unit,
 ) : ImageAnalysis.Analyzer {
 
@@ -45,7 +45,7 @@ class TextAnalyzer(
         val rotation = image.imageInfo.rotationDegrees
         val (width, height) = uprightSize(image.width, image.height, rotation)
         try {
-            recognizer.process(InputImage.fromMediaImage(mediaImage, rotation))
+            recognizerProvider().process(InputImage.fromMediaImage(mediaImage, rotation))
                 .addOnSuccessListener { text ->
                     if (!paused) onResult(FrameText(text.toOcrLines(), width, height))
                 }
